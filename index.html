@@ -1948,7 +1948,7 @@ const GUIDES={
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
-   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p>`)]},
+   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`)]},
  cal:{t:'行事曆使用說明',steps:()=>[
   gStep(1,'五種看法',gR(`<span class="seg" style="display:inline-flex"><button class="on" style="padding:3px 10px;font-size:11px">月檢視</button><button style="padding:3px 10px;font-size:11px">週檢視</button><button style="padding:3px 10px;font-size:11px">清單檢視</button></span>${gN(1)}`),
    `<p>上面切換${gN(1)}：<b>月檢視</b>像月曆、<b>週檢視</b>看一週每天的事、<b>清單檢視</b>照日期一條一條列出來（<b>點一行就能改金額、標已繳、取消延後</b>）、<b>📋 收支表</b>像 Excel 一張表，按方框打勾就是已繳／已收到（整列變綠）、<b>📒 月結表</b>每個月一欄：收入、支出、餘額、存款，還有現金和銀行各有多少。</p>`),
@@ -2325,11 +2325,36 @@ function planSave(){ const C=CALC, base=calcEval(C.base), items=C.items.map(it=>
   if(!persist()){ S.plans.pop(); return; } CALC=null; rerender(); flash('計畫開始了 ✦ 首頁會幫你追蹤'); }
 function planRow(p){ const end=addDays(p.start,p.days-1), tot=p.items.reduce((a,i)=>a+i.v,0), spent=live().filter(r=>r.date>=p.start&&r.date<=end&&r.type==='expense'&&LIVING.includes(r.category)).reduce((a,r)=>a+r.amount,0);
   const t=today(), passed=t<p.start?0:Math.min(p.days,daysBetween(p.start,t)+1), over=t>end, pct=tot?Math.min(100,Math.round(spent/tot*100)):0;
-  return `<div class="plan"><div class="row"><b>${esc(p.name)}</b><span class="small muted">${fmtMD(p.start)}～${fmtMD(end)}${over?'（已結束）':`・第 ${passed}/${p.days} 天`}</span><span class="spacer"></span><a href="#" class="small" style="color:var(--bad)" onclick="planDel('${p.id}');return false">刪除</a></div>
+  return `<div class="plan"><div class="row"><b>${esc(p.name)}</b><span class="small muted">${fmtMD(p.start)}～${fmtMD(end)}${over?'（已結束）':`・第 ${passed}/${p.days} 天`}</span><span class="spacer"></span><a href="#" class="small" style="margin-right:10px" onclick="planEdit('${p.id}');return false">修改</a><a href="#" class="small" style="color:var(--bad)" onclick="planDel('${p.id}');return false">刪除</a></div>
     <div class="small muted">${p.items.map(i=>`${esc(i.n||'項目')} ${esc(i.e)}=${money(i.v)}`).join('、')}</div>
     <div class="prog"><i style="width:${pct}%;background:${spent>tot?'var(--bad)':'var(--ok)'}"></i></div>
     <div class="bs"><span>實際花了</span><b style="color:${spent>tot?'var(--bad)':'var(--ink)'}">${money(spent)} / ${money(tot)}</b></div>
     <div class="small ${spent>tot?'':'muted'}" style="${spent>tot?'color:var(--bad);font-weight:700':''}">${spent>tot?`超出計畫 ${money(spent-tot)}`:`計畫內還可以花 ${money(tot-spent)}`}（算餐飲、交通等生活花費）</div></div>`; }
+function planEdit(id){ const p=S.plans.find(x=>x.id===id); if(!p) return; const E={name:p.name,start:p.start,days:String(p.days),base:String(p.base),items:p.items.map(i=>({n:i.n,e:i.e}))};
+  const m=document.createElement('div'); m.className='modal'; document.body.appendChild(m); m.onclick=e=>{ if(e.target===m) m.remove(); };
+  const sum=()=>{ const vals=E.items.map(it=>calcEval(it.e)), b=calcEval(E.base), tot=vals.reduce((a,v)=>a+(Number.isNaN(v)?0:(v||0)),0); vals.forEach((v,i)=>{ const el=m.querySelector('#pv'+i); if(el) el.textContent=Number.isNaN(v)?'算式看不懂':v===null?'':money(v); });
+    m.querySelector('#pTot').textContent=money(tot); const L=m.querySelector('#pLeft'), left=(Number.isNaN(b)?0:(b||0))-tot; L.textContent=bm(left); L.style.color=left<0?'var(--bad)':'var(--ok)'; };
+  const draw=()=>{ m.innerHTML=`<div class="box" style="max-width:520px;max-height:90vh;overflow:auto"><h2 style="margin:0 0 10px;font-size:18px">✏️ 修改計畫</h2>
+    <div class="grid" style="grid-template-columns:1fr 1fr"><div style="grid-column:1/-1"><label class="f">計畫名稱</label><input type="text" id="pN" maxlength="20" value="${esc(E.name)}"></div>
+      <div><label class="f">從哪天開始</label><input type="date" id="pS" value="${E.start}"></div><div><label class="f">幾天</label><input type="number" id="pD" inputmode="numeric" value="${esc(E.days)}"></div>
+      <div style="grid-column:1/-1"><label class="f">手上有多少</label><input type="text" id="pB" inputmode="decimal" value="${esc(E.base)}"></div></div>
+    <div style="margin-top:10px">${E.items.map((it,i)=>`<div class="crow"><input type="text" value="${esc(it.n)}" placeholder="項目" data-i="${i}" data-f="n" style="width:34%"><input type="text" value="${esc(it.e)}" placeholder="例：150*7" data-i="${i}" data-f="e" style="flex:1"><b class="cv" id="pv${i}"></b><button data-del="${i}" aria-label="刪除這列">✕</button></div>`).join('')}
+      <button id="pAdd" style="margin-top:4px;padding:4px 12px;font-size:13px">＋ 加一列</button></div>
+    <div class="cres"><span>預計花 <b id="pTot"></b></span><span>會剩 <b id="pLeft"></b></span></div>
+    <div class="small muted">修改不會動到任何記帳；「實際花了」會照新的日期重新算。</div>
+    <div class="row" style="margin-top:12px"><button class="danger" id="pDel">刪除</button><span class="spacer"></span><button id="pNo">取消</button><button class="primary" id="pOk">儲存</button></div></div>`;
+    const keep=()=>{ E.name=m.querySelector('#pN').value; E.start=m.querySelector('#pS').value; E.days=m.querySelector('#pD').value; E.base=m.querySelector('#pB').value; };
+    m.querySelectorAll('.crow input').forEach(el=>el.oninput=()=>{ E.items[+el.dataset.i][el.dataset.f]=el.value; sum(); }); m.querySelector('#pB').oninput=()=>{ E.base=m.querySelector('#pB').value; sum(); };
+    m.querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{ keep(); E.items.splice(+b.dataset.del,1); draw(); });
+    m.querySelector('#pAdd').onclick=()=>{ keep(); E.items.push({n:'',e:''}); draw(); const ins=m.querySelectorAll('.crow input[data-f=n]'); if(ins.length) ins[ins.length-1].focus(); };
+    m.querySelector('#pNo').onclick=()=>m.remove(); m.querySelector('#pDel').onclick=()=>{ m.remove(); planDel(id); };
+    m.querySelector('#pOk').onclick=()=>{ keep(); const base=calcEval(E.base), items=E.items.map(it=>({n:String(it.n||'').trim().slice(0,20),e:String(it.e||'').trim().slice(0,40),v:calcEval(it.e)})).filter(it=>it.e);
+      if(Number.isNaN(base)||items.some(it=>Number.isNaN(it.v))){ alert('有算式看不懂，請檢查一下（只能用數字和 + − × ÷ 括號）'); return; } if(!items.length){ alert('至少要有一列'); return; }
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(E.start)){ alert('請選開始日期'); return; } const days=Math.max(1,Math.min(62,Math.round(Number(E.days)||7)));
+      const o=JSON.stringify(S.plans); Object.assign(p,{name:String(E.name||'我的計畫').trim().slice(0,20)||'我的計畫',start:E.start,days,base:Math.round(base||0),items:items.map(it=>({n:it.n,e:it.e,v:Math.round(it.v)}))});
+      if(!persist()){ S.plans=JSON.parse(o); return; } m.remove(); rerender(); flash('計畫已修改 ✦'); };
+    sum(); };
+  draw(); }
 function planDel(id){ const p=S.plans.find(x=>x.id===id); if(!p||!confirm(`確定刪除計畫「${p.name}」嗎？（不會刪掉任何記帳）`)) return; S.plans=S.plans.filter(x=>x.id!==id); persist(); rerender(); }
 
 /* ---------- 📒 月結表：像 Excel，項目一列、每個月一欄，最後是餘額和存款 ---------- */
