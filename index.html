@@ -456,6 +456,7 @@ table.ledger td .lsub{font-size:12.5px;line-height:1.5;white-space:nowrap;opacit
 table.ledger td .lsub small{font-size:10.5px;opacity:.8;margin-right:2px}
 table.ledger td .lsub.ok{opacity:1;font-style:normal;font-weight:800;color:var(--brand-d);background:var(--brand-soft);border-radius:6px;padding:0 4px;margin:1px 0}
 table.ledger td.part{font-style:normal}
+.simk .kpi .t{min-height:44px}.simk .kpi .v{padding-right:0;font-size:clamp(18px,4.6vw,24px)}
 </style>
 </head>
 <body>
@@ -592,7 +593,7 @@ function download(content,name,type){const a=document.createElement('a');a.href=
 
 /* ---------- 資料 ---------- */
 let R=loadR(), S=loadS();
-function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans'},recurAmt:{},livMonth:{},otEst:{},sim:{}};}
+function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans'},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[]};}
 function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stringify(DEF_ACCTS));
   s.accounts=s.accounts.filter(a=>a&&/^[\w-]{1,40}$/.test(String(a.id))&&String(a.name||'').trim()).map(a=>({id:String(a.id),name:String(a.name).trim().slice(0,20),icon:typeof a.icon==='string'?a.icon.slice(0,8):'💳',init:Number.isFinite(Number(a.init))?Number(a.init):0,dueDay:dayOk(a.dueDay),atype:ACCT_TYPES[a.atype]?a.atype:defType(a.id)})); if(!s.accounts.some(a=>a&&a.id==='cash')) s.accounts.unshift({id:'cash',name:'現金',icon:'💵',init:0,dueDay:0});
   s.accounts.forEach(a=>{ if(a.name==='薪轉帳戶'){ a.name='薪資帳戶'; } else if(/領|轉|加值|\+值/.test(a.name)){ a.name=a.name.replace(/領|轉|加值|\+值/g,'')||'帳戶'; } });
@@ -622,6 +623,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   { const ra={}; if(isObj(s.recurAmt)) Object.entries(s.recurAmt).forEach(([k,v])=>{ if(KEYRE.test(k)&&Number(v)>0) ra[k]=Math.round(Number(v)*100)/100; }); s.recurAmt=ra;
     const lm={}; if(isObj(s.livMonth)) Object.entries(s.livMonth).forEach(([k,v])=>{ if(YMRE.test(k)&&Number(v)>=0&&String(v)!=='') lm[k]=Math.round(Number(v)); }); s.livMonth=lm;
     s.sim=isObj(s.sim)?s.sim:{};
+    s.simSaved=(Array.isArray(s.simSaved)?s.simSaved:[]).filter(x=>x&&isObj(x.cfg)&&/^[\w-]{1,40}$/.test(String(x.id))).slice(0,3).map(x=>({id:String(x.id),name:String(x.name||'方案').slice(0,12),cfg:x.cfg,on:x.on!==false}));
     const oe={}; if(isObj(s.otEst)) Object.entries(s.otEst).forEach(([k,v])=>{ if(YMRE.test(k)&&Number(v)>=0&&String(v)!=='') oe[k]=Math.round(Number(v)); }); s.otEst=oe; }
   const ps={}; if(isObj(s.payslips)) Object.entries(s.payslips).forEach(([k,v])=>{ if(!YMRE.test(k)||!isObj(v)) return; const l=phList(v.ph), note=String(v.note||'').slice(0,80); if(l.length||note) ps[k]={ph:l,note}; }); s.payslips=ps;
   if(!Array.isArray(s.goals)) s.goals=[];
@@ -921,7 +923,7 @@ function answerAsk(kind){
 let page='home', back='home', mg={view:'mrep',day:today(),month:today().slice(0,7),year:today().slice(0,4),cat:''};
 let cur=null, dirty=false;
 const PHEAD={home:['記帳總覽','LEDGER DASHBOARD','今天花了多少、這個月還要繳什麼，一眼看清楚。'],bills:['繳費狀態','BILLS & PAYMENTS','每一筆該繳的錢：繳了沒、哪天到期、有沒有逾期。'],
-  ot:['加班與請假','OVERTIME & LEAVE','每天記實際時數，程式依勞基法自動分段算加班費，月底跟薪資條對一對。'],cal:['行事曆','CALENDAR','這個月哪天要繳什麼、哪天有收入，一眼看清楚；也算好這個月能存多少。'],sim:['情境模擬','WHAT-IF','如果每月多存一點、提前還一筆、或買機車，未來 12～36 個月的存款會怎麼變？'],payslip:['薪資條','MONTHLY PAYSLIPS','每個月的薪資條截圖放在這裡：點一下月份，再按 Ctrl+V 就能貼上。'],accounts:['帳戶','ACCOUNTS','每個帳戶現在有多少錢。'],debts:['負債','DEBTS & LOANS','貸款、分期和借貸：還剩多少、每月要繳多少。'],
+  ot:['加班與請假','OVERTIME & LEAVE','每天記實際時數，程式依勞基法自動分段算加班費，月底跟薪資條對一對。'],cal:['行事曆','CALENDAR','這個月哪天要繳什麼、哪天有收入，一眼看清楚；也算好這個月能存多少。'],sim:['情境模擬','WHAT-IF','如果每月多存一點、提前還一筆、或買機車，未來 1 個月～10 年的存款會怎麼變？還能存 3 個方案一起比。'],payslip:['薪資條','MONTHLY PAYSLIPS','每個月的薪資條截圖放在這裡：點一下月份，再按 Ctrl+V 就能貼上。'],accounts:['帳戶','ACCOUNTS','每個帳戶現在有多少錢。'],debts:['負債','DEBTS & LOANS','貸款、分期和借貸：還剩多少、每月要繳多少。'],
   savings:['儲蓄','SAVING GOALS','存錢目標和進度。'],manage:['帳務管理','REPORTS','月報表、年報表和搜尋。'],opts:['常用選項','FAVORITES','快速記帳的常用語、對象清單、小帳記住的詞，都在這裡改。'],settings:['設定','SETTINGS','固定收支、匯入、備份和資料保存方式。'],trash:['最近刪除','RECENTLY DELETED','刪除的紀錄保留 30 天。'],edit:['修改紀錄','EDIT RECORD','改完記得按「儲存」。']};
 function nav(hk){
   const late=billOpen().filter(b=>b.st==='late').length;
@@ -2032,8 +2034,11 @@ const GUIDES={
  sim:{t:'情境模擬使用說明',steps:()=>[
   gStep(1,'設定情境',gC(gR(`<span class="gx-s" style="flex:1">每月多存</span>${gIn('2000',1)}`)+gR(`<span class="gx-s" style="flex:1">提前還</span>${gIn('元大 ▾')}${gIn('30000')}`)+gR(`<span class="gx-s" style="flex:1">🛵 買機車</span>${gIn('2027-05')}${gIn('70000')}`)),
    `<ul><li><b>每月多存（少花）</b>、<b>每月加班費預估</b>：從下個月起每月加上去。</li><li><b>提前還一筆</b>：選負債、哪個月、多還多少。有填年利率的會用攤還算，還清後就不用再繳月付。</li><li><b>買東西</b>：勾「要模擬」，填哪個月、一次付多少、分期、每月養車費。</li></ul><p class="small muted">改了馬上重算，只是試算，不會記帳。基準就是你的月結表。</p>`),
-  gStep(2,'看結果',gR(`${gB('12 個月')}${gB('24 個月',{pr:1,n:1})}${gB('36 個月')}`)+gR(`${gK('12 個月後','$86,400','var(--brand)')}${gK('24 個月後','$152,000','var(--brand)')}`),
-   `<ul><li>按 12／24／36 個月${gN(1)}切換長度。</li><li><b>實線</b>是模擬後，<b>虛線</b>是照目前計畫；手指點圓點看那個月的數字。</li><li>存款如果會變成負的，會出現⚠️提醒是哪個月。</li><li>「逐月明細」可以展開看每個月。</li></ul>`)]},
+  gStep(2,'看結果',gR(`${gB('1年')}${gB('2年',{pr:1,n:1})}${gB('5年')}${gB('10年')}`)+gR(`${gK('12 個月後','$86,400','var(--brand)')}${gK('24 個月後','$152,000','var(--brand)')}`),
+   `<ul><li>按 1／2／3／5／10 年${gN(1)}，或拖<b>期間滑桿</b>選 1 個月～10 年。</li><li><b>實線</b>是模擬後，<b>虛線</b>是照目前計畫；手指點圓點看那個月的數字。</li><li>存款如果會變成負的，會出現⚠️提醒是哪個月。</li><li>「逐月明細」可以展開看每個月。</li></ul>`),
+  gStep(3,'存方案、A／B／C 一起比',gC(gR(`<b style="flex:1">A 照常</b><span class="gx-s">☑ 畫在圖上比較</span>`)+gR(`${gB('✏️ 拿來修改')}${gB('💾 用目前設定覆蓋')}`),'📁 我的方案')+gR(`${gIn('B 先還元大',1)}${gB('💾 存成方案',{pr:1,n:1})}`),
+   `<ol style="margin:0 0 6px;padding-left:20px;font-size:14px"><li>在「🎛️ 設定情境」設好一種做法。</li><li>在「📁 我的方案」填名字，按「💾 存成方案」${gN(1)}。最多存 3 個，例如 A 照常、B 先還貸款、C 延後買車。</li><li>勾「畫在圖上比較」，圖上會多一條線；下面「⚖️ 方案比較」表會列出 1 年後、3 年後…的存款、最低點、會不會變負的。</li></ol>
+    <ul><li><b>✏️ 拿來修改</b>：把那個方案放回設定情境；改好按「💾 用目前設定覆蓋」存回去。</li><li>通常<b>最低點最高、又不會變負的</b>方案比較穩。</li></ul><p class="small muted">方案只是試算，不會記帳。</p>`)]},
  manage:{t:'帳務管理使用說明',steps:()=>[
   gStep(1,'選要看什麼',gR(`${gB('📊 月報表',{pr:1,n:1})}${gB('📈 年報表')}${gB('每日')}${gB('每月')}`)+gR(`${gB('依分類看支出')}${gB('依帳戶看支出')}${gB('🔍 搜尋',{n:2})}`),
    `<p>上面一排${gN(1)}切換：月報表、年報表、每日、每月、依分類、依帳戶。要找某一筆用「🔍 搜尋」${gN(2)}。</p>`),
@@ -2575,9 +2580,10 @@ function amortShow(id){ const d=debtById(id); if(!d) return; const a=amortInfo(d
   document.body.appendChild(m); m.onclick=e=>{ if(e.target===m) m.remove(); }; m.querySelector('#apGo').onclick=draw; m.querySelector('#apY').onkeydown=e=>{ if(e.key==='Enter') draw(); }; draw(); }
 
 /* ---------- 🔭 財務情境模擬 ---------- */
-let SIMN=24;
+let SIMN=24, SIMMEMO=null;
+const SIM_COL=['#2a78d6','#e0a100','#7a5af8'];
 function simDefaults(){ const g=S.goals.find(x=>!x.done&&/機車/.test(x.name)); return {more:0,ot:0,pay:{debt:'',ym:ymAdd(today().slice(0,7),1),amt:0},buy:{on:!!g,name:g?g.name:'機車',ym:g&&g.deadline?g.deadline.slice(0,7):ymAdd(today().slice(0,7),6),down:g?g.target:70000,inst:0,months:0,run:0}}; }
-function simCfg(){ const d=simDefaults(), c=S.sim||{}; return {more:+c.more||0,ot:+c.ot||0,pay:Object.assign({},d.pay,c.pay||{}),buy:Object.assign({},d.buy,c.buy||{})}; }
+function simCfg(src){ const d=simDefaults(), c=src||S.sim||{}; return {more:+c.more||0,ot:+c.ot||0,pay:Object.assign({},d.pay,c.pay||{}),buy:Object.assign({},d.buy,c.buy||{})}; }
 function simSeries(n,cfg){ const cur=today().slice(0,7), months=[...Array(n)].map((_,i)=>ymAdd(cur,i)), now=moneyAt().all;
   /* 基準：跟月結表一樣 */ const base=[], sc=[], notes=[]; let b=null, s2=null;
   /* 提前還款：用攤還（有利率）或剩餘期數（沒利率）算之後少繳的月付 */
@@ -2585,7 +2591,7 @@ function simSeries(n,cfg){ const cur=today().slice(0,7), months=[...Array(n)].ma
   if(D&&cfg.pay.amt>0&&D.monthly>0){ const a=amortInfo(D); if(a){ const br=amortRun(a.principal,a.A,a.i,a.start,null), sr=amortRun(a.principal,a.A,a.i,a.start,{[cfg.pay.ym]:cfg.pay.amt});
       const bm={},sm={}; br.forEach(r=>bm[r.ym]=r.pay); sr.forEach(r=>sm[r.ym]=r.pay+(r.extra||0)); months.forEach(M=>{ payDelta[M]=(bm[M]||0)-(sm[M]||0); });
       notes.push(`${esc(D.name)}：${ymLabel(cfg.pay.ym)}提前還 ${money(cfg.pay.amt)} → ${ymLabel(br[br.length-1].ym)} 變成 <b>${ymLabel(sr[sr.length-1].ym)}</b> 還清，提早 ${br.length-sr.length} 個月${a.i>0?`，省利息約 ${money(Math.round(br.reduce((x,y)=>x+y.int,0)-sr.reduce((x,y)=>x+y.int,0)))}`:''}`); } }
-  months.forEach((M,i)=>{ const L=ledgerMonth(M);
+  months.forEach((M,i)=>{ const L=SIMMEMO?(SIMMEMO[M]||(SIMMEMO[M]=ledgerMonth(M))):ledgerMonth(M);
     if(i===0){ const pend=Object.entries(L.rows).filter(([k])=>!L.st[k]).reduce((a,[k,v])=>a+(k==='out|生活費'?-Math.max(0,L.bud-L.liv):v),0); b=now+pend; s2=b; }
     else { b+=L.net; s2+=L.net; }
     let adj=(i>0?cfg.more+cfg.ot:0)+(payDelta[M]||0);
@@ -2594,38 +2600,61 @@ function simSeries(n,cfg){ const cur=today().slice(0,7), months=[...Array(n)].ma
   if(cfg.buy.on) notes.push(`${esc(cfg.buy.name)}：${ymLabel(cfg.buy.ym)}付 ${money(cfg.buy.down)}${cfg.buy.months?`，之後 ${cfg.buy.months} 期每月 ${money(cfg.buy.inst)}`:''}${cfg.buy.run?`，每月養${esc(cfg.buy.name)} ${money(cfg.buy.run)}`:''}`);
   if(cfg.more) notes.push(`每月多存（少花）${money(cfg.more)}`); if(cfg.ot) notes.push(`每月加班費 ${money(cfg.ot)}`);
   return {months,base,sc,notes}; }
-function simChart(r){ const W=760,H=240,P={l:62,r:16,t:16,b:30}, all=[...r.base,...r.sc,0], mn=Math.min(...all), mx=Math.max(...all), span=(mx-mn)||1, n=r.months.length;
-  const X=i=>P.l+(W-P.l-P.r)*(n<2?0:i/(n-1)), Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/span), path=a=>a.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' ');
+function simChart(r,ext){ ext=ext||[]; const W=760,H=240,P={l:62,r:16,t:16,b:30}, all=[...r.base,...r.sc,...ext.flatMap(e=>e.vals),0], mn=Math.min(...all), mx=Math.max(...all), span=(mx-mn)||1, n=r.months.length;
+  const X=i=>P.l+(W-P.l-P.r)*(n<2?0:i/(n-1)), Y=v=>P.t+(H-P.t-P.b)*(1-(v-mn)/span), path=a=>a.map((v,i)=>`${i?'L':'M'}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(' '), step=Math.ceil(n/8);
   const ticks=[mn,mn+span/2,mx].map(v=>`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" font-size="11" text-anchor="end" fill="var(--muted)">${bmS(Math.round(v))}</text>`).join('');
-  const xl=r.months.map((M,i)=>(i===n-1||(i%Math.ceil(n/8)===0&&n-1-i>=Math.ceil(n/8)/2))?`<text x="${X(i)}" y="${H-8}" font-size="11" text-anchor="${i===n-1?'end':i===0?'start':'middle'}" fill="var(--muted)">${M.slice(0,4)-1911}.${+M.slice(5)}</text>`:'').join('');
-  const dots=r.months.map((M,i)=>`<g><circle cx="${X(i)}" cy="${Y(r.sc[i])}" r="7" fill="transparent"/><circle cx="${X(i)}" cy="${Y(r.sc[i])}" r="3" fill="var(--brand-d)" stroke="#fff" stroke-width="1.5"/><title>${ymLabel(M)}\n模擬後：${bm(Math.round(r.sc[i]))}\n照目前：${bm(Math.round(r.base[i]))}</title></g>`).join('');
+  const xl=r.months.map((M,i)=>(i===n-1||(i%step===0&&n-1-i>=step/2))?`<text x="${X(i)}" y="${H-8}" font-size="11" text-anchor="${i===n-1?'end':i===0?'start':'middle'}" fill="var(--muted)">${M.slice(0,4)-1911}.${+M.slice(5)}</text>`:'').join('');
+  const dot=n<=48, dots=dot?r.months.map((M,i)=>`<g><circle cx="${X(i)}" cy="${Y(r.sc[i])}" r="7" fill="transparent"/><circle cx="${X(i)}" cy="${Y(r.sc[i])}" r="3" fill="var(--brand-d)" stroke="#fff" stroke-width="1.5"/><title>${ymLabel(M)}\n目前設定：${bm(Math.round(r.sc[i]))}\n照目前計畫：${bm(Math.round(r.base[i]))}${ext.map(e=>`\n${e.name}：${bm(Math.round(e.vals[i]))}`).join('')}</title></g>`).join(''):'';
+  const hit=!dot?r.months.map((M,i)=>`<rect x="${X(i)-(W-P.l-P.r)/n/2}" y="${P.t}" width="${(W-P.l-P.r)/n}" height="${H-P.t-P.b}" fill="transparent"><title>${ymLabel(M)}\n目前設定：${bm(Math.round(r.sc[i]))}\n照目前計畫：${bm(Math.round(r.base[i]))}${ext.map(e=>`\n${e.name}：${bm(Math.round(e.vals[i]))}`).join('')}</title></rect>`).join(''):'';
   return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" role="img" aria-label="存款變化">${ticks}${mn<0?`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--bad)" stroke-dasharray="4 4"/>`:''}
-    <path d="${path(r.base)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/><path d="${path(r.sc)}" fill="none" stroke="var(--brand-d)" stroke-width="2.5"/>${dots}${xl}</svg>
-    <div class="row small" style="gap:16px;justify-content:center"><span><i style="display:inline-block;width:18px;border-top:3px solid var(--brand-d);vertical-align:3px"></i> 模擬後</span><span><i style="display:inline-block;width:18px;border-top:2px dashed var(--muted);vertical-align:3px"></i> 照目前計畫</span>${mn<0?'<span style="color:var(--bad)">紅色虛線＝0 元</span>':''}</div>`; }
-function renderSim(){ page='sim'; nav(); const c=simCfg(), r=simSeries(SIMN,c), debts=S.debts.filter(d=>d.kind==='loan'&&(debtBal()[d.id]||0)>0&&d.monthly>0);
-  const at=k=>{ const i=Math.min(k,SIMN)-1; return i<r.months.length?{b:r.base[i],s:r.sc[i],M:r.months[i]}:null; };
-  const lowI=r.sc.reduce((a,v,i)=>v<r.sc[a]?i:a,0), neg=r.sc.findIndex(v=>v<0);
+    <path d="${path(r.base)}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>${ext.map(e=>`<path d="${path(e.vals)}" fill="none" stroke="${e.color}" stroke-width="2.2"/>`).join('')}<path d="${path(r.sc)}" fill="none" stroke="var(--brand-d)" stroke-width="2.6"/>${dots}${hit}${xl}</svg>
+    <div class="row small" style="gap:14px;justify-content:center;flex-wrap:wrap"><span><i style="display:inline-block;width:18px;border-top:3px solid var(--brand-d);vertical-align:3px"></i> 目前設定</span><span><i style="display:inline-block;width:18px;border-top:2px dashed var(--muted);vertical-align:3px"></i> 照目前計畫</span>${ext.map(e=>`<span><i style="display:inline-block;width:18px;border-top:3px solid ${e.color};vertical-align:3px"></i> ${esc(e.name)}</span>`).join('')}${mn<0?'<span style="color:var(--bad)">紅色虛線＝0 元</span>':''}</div>`; }
+function simStat(vals,months){ const low=vals.reduce((a,v,i)=>v<vals[a]?i:a,0), neg=vals.findIndex(v=>v<0); return {low,neg,lowV:vals[low],lowM:months[low],negM:neg>=0?months[neg]:''}; }
+function simLenLabel(n){ return n%12===0?`${n/12} 年`:n>12?`${Math.floor(n/12)} 年 ${n%12} 個月`:`${n} 個月`; }
+function simW(v){ v=Math.round(v); const a=Math.abs(v); return a>=10000?`${v<0?'-':''}$${(a/10000).toFixed(a>=1000000?0:1).replace(/\.0$/,'')}萬`:bm(v); }
+function renderSim(){ page='sim'; nav(); SIMMEMO={}; const c=simCfg(), r=simSeries(SIMN,c), debts=S.debts.filter(d=>d.kind==='loan'&&(debtBal()[d.id]||0)>0&&d.monthly>0);
+  const saved=S.simSaved||[], ext=saved.map((x,j)=>({x,j,color:SIM_COL[j%3],name:x.name})).filter(e=>e.x.on).map(e=>Object.assign(e,{vals:simSeries(SIMN,simCfg(e.x.cfg)).sc}));
+  SIMMEMO=null;
+  const st=simStat(r.sc,r.months), lowI=st.low, neg=st.neg;
   const goal=c.buy.on?r.months.findIndex((M,i)=>M<=c.buy.ym&&r.base[i]>=c.buy.down):-1;
+  let pts=[12,24,36].filter(k=>k<=SIMN); if(SIMN>36) pts=[12,36,SIMN]; else if(!pts.includes(SIMN)) pts.push(SIMN); pts=pts.slice(-3);
+  const at=k=>{ const i=k-1; return {b:r.base[i],s:r.sc[i],M:r.months[i]}; };
+  const cmpRows=[{name:'照目前計畫',color:'var(--muted)',vals:r.base},{name:'目前設定',color:'var(--brand-d)',vals:r.sc},...ext];
   $('#app').innerHTML=`<div class="dash"><div class="col">
-   <div class="card"><div class="row"><h2 style="margin:0">📈 存款會怎麼變</h2><span class="spacer"></span><div class="seg">${[12,24,36].map(k=>`<button class="${SIMN===k?'on':''}" onclick="SIMN=${k};renderSim()">${k} 個月</button>`).join('')}</div></div>
-     ${simChart(r)}
-     <div class="kpis" style="margin-top:10px">${[12,24,36].filter(k=>k<=SIMN).map(k=>{ const x=at(k); const dlt=x.s-x.b; return kpi(`${k} 個月後（${x.M.slice(0,4)-1911}.${+x.M.slice(5)}）`,bmS(Math.round(x.s)),`照目前 ${bmS(Math.round(x.b))}・${dlt>=0?'多':'少'} ${bmS(Math.abs(Math.round(dlt)))}`,'🐷',x.s<0?'var(--bad)':'var(--brand)',x.s<0?'var(--bad-soft)':'var(--brand-soft)',bm(Math.round(x.s))); }).join('')}</div>
-     ${neg>=0?`<div class="notice">⚠️ ${r.base[neg]<0?'照目前計畫':'模擬後'}在 <b>${ymLabel(r.months[neg])}</b> 存款就會變成負的（最低 ${ymLabel(r.months[lowI])} ${bm(Math.round(r.sc[lowI]))}），要先想辦法。</div>`:`<div class="small" style="color:var(--ok);font-weight:700;margin-top:6px">✓ 這 ${SIMN} 個月存款都不會變負的，最低是 ${ymLabel(r.months[lowI])} ${money(Math.round(r.sc[lowI]))}</div>`}
-     ${r.notes.length?`<div class="small" style="margin-top:8px"><b>這次模擬：</b><ul style="margin:4px 0 0;padding-left:18px">${r.notes.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'<div class="small muted" style="margin-top:8px">右邊還沒設定任何情境，兩條線會重疊。</div>'}</div>
-   <div class="card"><details><summary><b>逐月明細</b>（點這裡展開）</summary><div class="lwrap" style="margin-top:8px"><table class="ledger"><tr><th class="lh">月份</th><th>照目前</th><th>模擬後</th><th>差多少</th></tr>${r.months.map((M,i)=>`<tr><td class="lh">${ymLabel(M)}</td><td class="${r.base[i]<0?'neg':''}">${bm(Math.round(r.base[i]))}</td><td class="${r.sc[i]<0?'neg':'pos'}"><b>${bm(Math.round(r.sc[i]))}</b></td><td>${bm(Math.round(r.sc[i]-r.base[i]))}</td></tr>`).join('')}</table></div></details></div>
+   <div class="card"><div class="row"><h2 style="margin:0">📈 存款會怎麼變</h2><span class="spacer"></span><div class="seg">${[12,24,36,60,120].map(k=>`<button class="${SIMN===k?'on':''}" onclick="SIMN=${k};renderSim()" style="white-space:nowrap">${k/12}年</button>`).join('')}</div></div>
+     <div class="row" style="margin:8px 0 2px;flex-wrap:nowrap;gap:10px"><span class="small muted" style="flex:none">期間</span><input type="range" min="1" max="120" value="${SIMN}" style="flex:1;min-width:0;accent-color:var(--brand)" oninput="$('#simLen').textContent=simLenLabel(+this.value)" onchange="SIMN=+this.value;renderSim()" aria-label="模擬期間"><b id="simLen" style="flex:none;min-width:84px;text-align:right">${simLenLabel(SIMN)}</b></div>
+     ${simChart(r,ext)}
+     <div class="kpis simk" style="margin-top:10px">${pts.map(k=>{ const x=at(k); const dlt=x.s-x.b; return kpi(`${simLenLabel(k)}後（${x.M.slice(0,4)-1911}.${+x.M.slice(5)}）`,simW(x.s),`照目前 ${simW(x.b)}・${dlt>=0?'多':'少'} ${simW(Math.abs(dlt))}`,'🐷',x.s<0?'var(--bad)':'var(--brand)',x.s<0?'var(--bad-soft)':'var(--brand-soft)',bm(Math.round(x.s))); }).join('')}</div>
+     ${neg>=0?`<div class="notice">⚠️ ${r.base[neg]<0?'照目前計畫':'目前設定'}在 <b>${ymLabel(r.months[neg])}</b> 存款就會變成負的（最低 ${ymLabel(r.months[lowI])} ${bm(Math.round(r.sc[lowI]))}），要先想辦法。</div>`:`<div class="small" style="color:var(--ok);font-weight:700;margin-top:6px">✓ 這 ${simLenLabel(SIMN)}存款都不會變負的，最低是 ${ymLabel(r.months[lowI])} ${money(Math.round(r.sc[lowI]))}</div>`}
+     ${r.notes.length?`<div class="small" style="margin-top:8px"><b>目前設定：</b><ul style="margin:4px 0 0;padding-left:18px">${r.notes.map(x=>`<li>${x}</li>`).join('')}</ul></div>`:'<div class="small muted" style="margin-top:8px">右邊還沒設定任何情境，「目前設定」會跟「照目前計畫」重疊。</div>'}</div>
+   ${ext.length?`<div class="card"><h2>⚖️ 方案比較</h2><div class="lwrap"><table class="ledger"><tr><th class="lh">方案</th>${pts.map(k=>`<th>${simLenLabel(k)}後</th>`).join('')}<th>最低點</th><th>會不會變負的</th></tr>
+     ${cmpRows.map(e=>{ const t=simStat(e.vals,r.months); return `<tr><td class="lh"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${e.color};margin-right:6px"></i>${esc(e.name)}</td>${pts.map(k=>`<td class="${e.vals[k-1]<0?'neg':''}">${bmS(Math.round(e.vals[k-1]))}</td>`).join('')}<td class="${t.lowV<0?'neg':''}">${bmS(Math.round(t.lowV))}<br><small class="muted">${t.lowM.slice(0,4)-1911}.${+t.lowM.slice(5)}</small></td><td>${t.negM?`<b style="color:var(--bad)">${t.negM.slice(0,4)-1911}.${+t.negM.slice(5)} 起</b>`:'<span style="color:var(--ok)">✓ 不會</span>'}</td></tr>`; }).join('')}</table></div>
+     <div class="small muted" style="margin-top:6px">數字是那個月底預計的存款。哪個方案最低點最高、又不會變負的，通常比較穩。</div></div>`:''}
+   <div class="card"><details><summary><b>逐月明細</b>（點這裡展開）</summary><div class="lwrap" style="margin-top:8px"><table class="ledger"><tr><th class="lh">月份</th><th>照目前</th><th>目前設定</th>${ext.map(e=>`<th>${esc(e.name)}</th>`).join('')}</tr>${r.months.map((M,i)=>`<tr><td class="lh">${ymLabel(M)}</td><td class="${r.base[i]<0?'neg':''}">${bm(Math.round(r.base[i]))}</td><td class="${r.sc[i]<0?'neg':'pos'}"><b>${bm(Math.round(r.sc[i]))}</b></td>${ext.map(e=>`<td class="${e.vals[i]<0?'neg':''}">${bm(Math.round(e.vals[i]))}</td>`).join('')}</tr>`).join('')}</table></div></details></div>
   </div><div class="col">
+   <div class="card"><h2>📁 我的方案（最多 3 個）</h2>
+     ${saved.length?saved.map((x,j)=>{ const nt=simSeries(Math.min(SIMN,12),simCfg(x.cfg)).notes; return `<div class="card" style="padding:10px 12px;margin:0 0 8px;border-left:5px solid ${SIM_COL[j%3]}"><div class="row"><b>${esc(x.name)}</b><span class="spacer"></span><label class="small"><input type="checkbox" ${x.on?'checked':''} onchange="simSavedOn('${x.id}',this.checked)"> 畫在圖上比較</label></div>
+       <div class="small muted" style="margin:4px 0">${nt.length?nt.map(t=>t.replace(/<[^>]+>/g,'')).join('；'):'（沒有設定，跟照目前計畫一樣）'}</div>
+       <div class="row" style="gap:6px"><button onclick="simSavedLoad('${x.id}')">✏️ 拿來修改</button><button onclick="simSavedUpdate('${x.id}')">💾 用目前設定覆蓋</button><span class="spacer"></span><button class="danger" onclick="simSavedDel('${x.id}')">刪除</button></div></div>`; }).join(''):'<div class="small muted" style="margin-bottom:8px">還沒有存方案。先在下面設定好情境，再按「存成方案」。例如：A 照常、B 先還元大、C 延後買機車。</div>'}
+     ${saved.length<3?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="text" id="simNm" maxlength="12" placeholder="方案名稱，例：${['A 照常','B 先還貸款','C 延後買車'][saved.length]}" style="flex:1"><button class="primary" onclick="simSave()" style="flex:none">💾 存成方案</button></div>`:'<div class="small muted">已經存滿 3 個，要先刪掉一個才能再存。</div>'}</div>
    <div class="card"><h2>🎛️ 設定情境</h2><div class="small muted" style="margin-bottom:8px">改了馬上重算，只是試算，不會記帳。基準是你現在的月結表（固定收支、生活費預算、加班預估）。</div>
-     <div class="grid" style="grid-template-columns:1fr 1fr"><div><label class="f">每月多存（少花）</label><input type="number" inputmode="numeric" value="${c.more||''}" placeholder="例：2000" onchange="simSet('more',this.value)"></div><div><label class="f">每月加班費預估</label><input type="number" inputmode="numeric" value="${c.ot||''}" placeholder="例：10000" onchange="simSet('ot',this.value)"></div></div>
+     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><label class="f">每月多存（少花）</label><input type="number" inputmode="numeric" value="${c.more||''}" placeholder="例：2000" onchange="simSet('more',this.value)"></div><div><label class="f">每月加班費預估</label><input type="number" inputmode="numeric" value="${c.ot||''}" placeholder="例：10000" onchange="simSet('ot',this.value)"></div></div>
      <div class="dayh" style="margin-top:12px"><span>💸 提前還一筆</span></div>
-     <div class="grid" style="grid-template-columns:1fr 1fr"><div style="grid-column:1/-1"><label class="f">哪一筆</label><select onchange="simSet('pay.debt',this.value)"><option value="">（不模擬）</option>${debts.map(d=>`<option value="${d.id}" ${c.pay.debt===d.id?'selected':''}>${esc(d.name)}（還欠 ${money(debtBal()[d.id])}${d.rate?`・${d.rate}%`:''}）</option>`).join('')}</select></div>
+     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div style="grid-column:1/-1"><label class="f">哪一筆</label><select onchange="simSet('pay.debt',this.value)"><option value="">（不模擬）</option>${debts.map(d=>`<option value="${d.id}" ${c.pay.debt===d.id?'selected':''}>${esc(d.name)}（還欠 ${money(debtBal()[d.id])}${d.rate?`・${d.rate}%`:''}）</option>`).join('')}</select></div>
        <div><label class="f">哪個月</label><input type="month" value="${c.pay.ym}" onchange="simSet('pay.ym',this.value)"></div><div><label class="f">多還多少</label><input type="number" inputmode="numeric" value="${c.pay.amt||''}" placeholder="例：20000" onchange="simSet('pay.amt',this.value)"></div></div>
      <div class="dayh" style="margin-top:12px"><span>🛵 買東西（例：機車）</span><label class="small"><input type="checkbox" ${c.buy.on?'checked':''} onchange="simSet('buy.on',this.checked)"> 要模擬</label></div>
-     <div class="grid" style="grid-template-columns:1fr 1fr;${c.buy.on?'':'opacity:.5'}"><div><label class="f">買什麼</label><input type="text" maxlength="12" value="${esc(c.buy.name)}" onchange="simSet('buy.name',this.value)"></div><div><label class="f">哪個月買</label><input type="month" value="${c.buy.ym}" onchange="simSet('buy.ym',this.value)"></div>
+     <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);${c.buy.on?'':'opacity:.5'}"><div><label class="f">買什麼</label><input type="text" maxlength="12" value="${esc(c.buy.name)}" onchange="simSet('buy.name',this.value)"></div><div><label class="f">哪個月買</label><input type="month" value="${c.buy.ym}" onchange="simSet('buy.ym',this.value)"></div>
        <div><label class="f">一次付（頭期）</label><input type="number" inputmode="numeric" value="${c.buy.down||''}" onchange="simSet('buy.down',this.value)"></div><div><label class="f">每月養車（油、保險）</label><input type="number" inputmode="numeric" value="${c.buy.run||''}" placeholder="例：800" onchange="simSet('buy.run',this.value)"></div>
        <div><label class="f">分期每月</label><input type="number" inputmode="numeric" value="${c.buy.inst||''}" placeholder="沒分期就空白" onchange="simSet('buy.inst',this.value)"></div><div><label class="f">分幾期</label><input type="number" inputmode="numeric" value="${c.buy.months||''}" onchange="simSet('buy.months',this.value)"></div></div>
      ${c.buy.on?(goal>=0?`<div class="small" style="color:var(--ok);font-weight:700;margin-top:6px">✓ 照目前計畫，${ymLabel(r.months[goal])} 存款就超過 ${money(c.buy.down)}</div>`:`<div class="small" style="color:var(--bad);font-weight:700;margin-top:6px">照目前計畫，到 ${ymLabel(c.buy.ym)} 存款還不到 ${money(c.buy.down)}</div>`):''}
-     <button style="margin-top:12px" onclick="S.sim={};persist();renderSim()">清除所有設定</button></div>
+     <button style="margin-top:12px" onclick="S.sim={};persist();renderSim()">清除目前設定</button></div>
   </div></div>`; }
+function simSave(){ const el=$('#simNm'), name=(el&&el.value.trim()||['A 照常','B 先還貸款','C 延後買車'][(S.simSaved||[]).length]||'方案').slice(0,12); S.simSaved=S.simSaved||[]; if(S.simSaved.length>=3){ alert('最多存 3 個方案'); return; }
+  if(S.simSaved.some(x=>x.name===name)){ alert('已經有一樣名字的方案了'); return; } const o=JSON.stringify(S.simSaved); S.simSaved.push({id:newId(),name,cfg:JSON.parse(JSON.stringify(simCfg())),on:true}); if(!persist()){ S.simSaved=JSON.parse(o); return; } renderSim(); flash(`已存成方案「${name}」✦`); }
+function simSavedOn(id,on){ const x=(S.simSaved||[]).find(y=>y.id===id); if(!x) return; x.on=on; persist(); renderSim(); }
+function simSavedLoad(id){ const x=(S.simSaved||[]).find(y=>y.id===id); if(!x) return; S.sim=JSON.parse(JSON.stringify(x.cfg)); persist(); renderSim(); flash(`已把「${x.name}」放到下面，改好可以按「用目前設定覆蓋」`); }
+function simSavedUpdate(id){ const x=(S.simSaved||[]).find(y=>y.id===id); if(!x) return; if(!confirm(`要用目前右下的設定，覆蓋方案「${x.name}」嗎？`)) return; x.cfg=JSON.parse(JSON.stringify(simCfg())); persist(); renderSim(); flash(`「${x.name}」已更新 ✦`); }
+function simSavedDel(id){ const x=(S.simSaved||[]).find(y=>y.id===id); if(!x||!confirm(`確定刪除方案「${x.name}」嗎？`)) return; S.simSaved=S.simSaved.filter(y=>y.id!==id); persist(); renderSim(); }
 function simSet(k,v){ const c=simCfg(), [a,b]=k.split('.'); const val=(['more','ot'].includes(a)||['amt','down','inst','months','run'].includes(b))?Math.max(0,Math.round(Number(v)||0)):v;
   if(b) c[a][b]=val; else c[a]=val; S.sim=c; persist(); renderSim(); }
 
