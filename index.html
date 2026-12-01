@@ -600,7 +600,7 @@ function download(content,name,type){const a=document.createElement('a');a.href=
 
 /* ---------- 資料 ---------- */
 let R=loadR(), S=loadS();
-function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans'},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[]};}
+function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans'},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[],simSnap:[]};}
 function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stringify(DEF_ACCTS));
   s.accounts=s.accounts.filter(a=>a&&/^[\w-]{1,40}$/.test(String(a.id))&&String(a.name||'').trim()).map(a=>({id:String(a.id),name:String(a.name).trim().slice(0,20),icon:typeof a.icon==='string'?a.icon.slice(0,8):'💳',init:Number.isFinite(Number(a.init))?Number(a.init):0,dueDay:dayOk(a.dueDay),atype:ACCT_TYPES[a.atype]?a.atype:defType(a.id)})); if(!s.accounts.some(a=>a&&a.id==='cash')) s.accounts.unshift({id:'cash',name:'現金',icon:'💵',init:0,dueDay:0});
   s.accounts.forEach(a=>{ if(a.name==='薪轉帳戶'){ a.name='薪資帳戶'; } else if(/領|轉|加值|\+值/.test(a.name)){ a.name=a.name.replace(/領|轉|加值|\+值/g,'')||'帳戶'; } });
@@ -630,6 +630,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   { const ra={}; if(isObj(s.recurAmt)) Object.entries(s.recurAmt).forEach(([k,v])=>{ if(KEYRE.test(k)&&Number(v)>0) ra[k]=Math.round(Number(v)*100)/100; }); s.recurAmt=ra;
     const lm={}; if(isObj(s.livMonth)) Object.entries(s.livMonth).forEach(([k,v])=>{ if(YMRE.test(k)&&Number(v)>=0&&String(v)!=='') lm[k]=Math.round(Number(v)); }); s.livMonth=lm;
     s.sim=isObj(s.sim)?s.sim:{};
+    s.simSnap=(Array.isArray(s.simSnap)?s.simSnap:[]).filter(x=>x&&/^[\w-]{1,40}$/.test(String(x.id))&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.date))&&isObj(x.m)).slice(-30).map(x=>{ const m={}; Object.entries(x.m).forEach(([k,v])=>{ if(/^\d{4}-\d{2}$/.test(k)&&isObj(v)) m[k]={inc:Math.round(+v.inc||0),out:Math.round(+v.out||0),save:Math.round(+v.save||0)}; }); return {id:String(x.id),date:String(x.date),name:String(x.name||'預測').slice(0,20),auto:!!x.auto,note:String(x.note||'').slice(0,300),m}; });
     s.simSaved=(Array.isArray(s.simSaved)?s.simSaved:[]).filter(x=>x&&isObj(x.cfg)&&/^[\w-]{1,40}$/.test(String(x.id))).slice(0,3).map(x=>({id:String(x.id),name:String(x.name||'方案').slice(0,12),cfg:x.cfg,on:x.on!==false}));
     const oe={}; if(isObj(s.otEst)) Object.entries(s.otEst).forEach(([k,v])=>{ if(YMRE.test(k)&&Number(v)>=0&&String(v)!=='') oe[k]=Math.round(Number(v)); }); s.otEst=oe; }
   const ps={}; if(isObj(s.payslips)) Object.entries(s.payslips).forEach(([k,v])=>{ if(!YMRE.test(k)||!isObj(v)) return; const l=phList(v.ph), note=String(v.note||'').slice(0,80); if(l.length||note) ps[k]={ph:l,note}; }); s.payslips=ps;
@@ -2049,7 +2050,12 @@ const GUIDES={
   gStep(4,'看淨資產、還款壓力',gR(`${gB('💰 存款')}${gB('📊 淨資產',{pr:1,n:1})}`)+gC(gR(`${gK('本月','68%','var(--bad)')}${gK('降到 30% 以下','117.9','var(--ok)')}`),'💳 還款壓力'),
    `<ul><li>圖表上面按「📊 淨資產」${gN(1)}：看<b>存款 − 還欠的錢</b>怎麼變。每還一期、每存一點，線就往上；可以看什麼時候會<b>轉正</b>。按「💰 存款」換回來。</li>
     <li><b>💳 還款壓力</b>＝每個月要還的錢 ÷ 那個月收入。<span style="color:var(--ok)">30% 以下健康</span>、<span style="color:#b07800">30～40% 注意</span>、<span style="color:var(--bad)">40% 以上偏高</span>。會顯示本月、最高的月份，以及什麼時候降到 30% 以下。</li>
-    <li>方案比較表多了「最高還款壓力」，挑方案時一起看。</li></ul><p class="small muted">只是試算。節金那幾個月收入比較多，比例會比較低。</p>`)]},
+    <li>方案比較表多了「最高還款壓力」，挑方案時一起看。</li></ul><p class="small muted">只是試算。節金那幾個月收入比較多，比例會比較低。</p>`),
+  gStep(5,'🔍 與實際比較',gC(gR(`${gIn('115.12 自動記下 ▾')}`)+gR(`<span style="flex:1">月底存款</span><span class="gx-s">預測 $10,200</span><b>實際 $12,400</b>`),'🔍 與實際比較')+gR(gB('📸 記下目前設定',{pr:1,n:1})),
+   `<ul><li><b>自動記下</b>：每個月第一次打開記帳幫手，會自動記下「照目前計畫」接下來 12 個月的預測，不用做任何事。</li>
+    <li><b>📸 記下目前設定</b>${gN(1)}：想記住某個決定（例如「先還元大」）的預測，取名後按這顆。</li>
+    <li>月份過完，就會出現<b>預測 vs 實際</b>的收入、支出、月底存款。<span style="color:var(--ok)">綠色＝比預測好</span>，<span style="color:var(--bad)">紅色＝比預測差</span>，最上面一句話告訴你多存還是少存多少。</li>
+    <li>實際只算<b>真的有記帳、按了已繳／已收到</b>的。有漏按的會提醒你，記得去月結表點兩下標示。</li></ul>`)]},
  manage:{t:'帳務管理使用說明',steps:()=>[
   gStep(1,'選要看什麼',gR(`${gB('📊 月報表',{pr:1,n:1})}${gB('📈 年報表')}${gB('每日')}${gB('每月')}`)+gR(`${gB('依分類看支出')}${gB('依帳戶看支出')}${gB('🔍 搜尋',{n:2})}`),
    `<p>上面一排${gN(1)}切換：月報表、年報表、每日、每月、依分類、依帳戶。要找某一筆用「🔍 搜尋」${gN(2)}。</p>`),
@@ -2637,8 +2643,39 @@ function simChart(r,ext){ ext=ext||[]; const W=760,H=240,P={l:62,r:16,t:16,b:30}
     <div class="row small" style="gap:14px;justify-content:center;flex-wrap:wrap"><span><i style="display:inline-block;width:18px;border-top:3px solid var(--brand-d);vertical-align:3px"></i> 目前設定</span><span><i style="display:inline-block;width:18px;border-top:2px dashed var(--muted);vertical-align:3px"></i> 照目前計畫</span>${ext.map(e=>`<span><i style="display:inline-block;width:18px;border-top:3px solid ${e.color};vertical-align:3px"></i> ${esc(e.name)}</span>`).join('')}${mn<0?'<span style="color:var(--bad)">紅色虛線＝0 元</span>':''}</div>`; }
 function simStat(vals,months){ const low=vals.reduce((a,v,i)=>v<vals[a]?i:a,0), neg=vals.findIndex(v=>v<0); return {low,neg,lowV:vals[low],lowM:months[low],negM:neg>=0?months[neg]:''}; }
 function simLenLabel(n){ return n%12===0?`${n/12} 年`:n>12?`${Math.floor(n/12)} 年 ${n%12} 個月`:`${n} 個月`; }
+/* ---------- 與實際比較：記下預測，月份過完再對照 ---------- */
+function snapMake(name,cfg,auto){ const c=cfg||simCfg({}), r=simSeries(12,c), m={};
+  r.months.forEach((M,i)=>{ const L=ledgerMonth(M); let inc=0,out=0; Object.entries(L.rows).forEach(([k,v])=>{ if(k.startsWith('in|')) inc+=v; else out+=-v; });
+    if(cfg&&i>0) inc+=c.ot||0; m[M]={inc:Math.round(inc),out:Math.round(out),save:Math.round(cfg?r.sc[i]:r.base[i])}; });
+  return {id:newId(),date:today(),name,auto:!!auto,note:cfg?r.notes.map(t=>t.replace(/<[^>]+>/g,'')).join('；'):'',m}; }
+function snapAuto(){ try{ const cur=today().slice(0,7); S.simSnap=S.simSnap||[]; if(S.simSnap.some(x=>x.auto&&x.date.slice(0,7)===cur)) return; if(!S.recurring.length&&!live().length) return;
+  S.simSnap.push(snapMake(`${cur.slice(0,4)-1911}.${+cur.slice(5)} 自動記下`,null,true)); const autos=S.simSnap.filter(x=>x.auto); if(autos.length>24){ const old=autos[0].id; S.simSnap=S.simSnap.filter(x=>x.id!==old); } persist(); }catch(e){} }
+function snapManual(){ const nm=($('#snapNm')&&$('#snapNm').value.trim())||`${today().slice(5).replace('-','/')} 的目前設定`; if((S.simSnap||[]).filter(x=>!x.auto).length>=6){ alert('手動記下的最多 6 個，請先刪掉舊的'); return; }
+  S.simSnap.push(snapMake(nm.slice(0,20),simCfg(),false)); SNAPSEL=S.simSnap[S.simSnap.length-1].id; persist(); renderSim(); flash('已記下這個預測 ✦ 月份過完就能對照'); }
+function snapDel(id){ const x=(S.simSnap||[]).find(y=>y.id===id); if(!x||!confirm(`確定刪除「${x.name}」這份預測嗎？（不會動到任何記帳）`)) return; S.simSnap=S.simSnap.filter(y=>y.id!==id); SNAPSEL=''; persist(); renderSim(); }
+let SNAPSEL='';
+function actualMonth(M){ const L=ledgerMonth(M); let inc=0,out=0,pend=0; Object.entries(L.rows).forEach(([k,v])=>{ if(!L.st[k]){ pend++; return; } if(k.startsWith('in|')) inc+=v; else out+=-v; }); return {inc:Math.round(inc),out:Math.round(out),save:Math.round(moneyAt(monthEnd(M)).all),pend}; }
+function snapCard(){ const list=(S.simSnap||[]).slice().reverse(), cur=today().slice(0,7);
+  if(!list.length) return `<div class="card"><h2>🔍 與實際比較</h2><div class="small muted">每個月第一次打開記帳幫手，會<b>自動記下</b>「照目前計畫」接下來 12 個月的預測；月份過完，這裡就會把預測跟實際放在一起比。也可以按下面記下「目前設定」的預測。</div>
+    <div class="row" style="flex-wrap:nowrap;margin-top:8px"><input type="text" id="snapNm" maxlength="20" placeholder="名稱，例：12月決定先還元大" style="flex:1"><button class="primary" onclick="snapManual()" style="flex:none">📸 記下目前設定</button></div></div>`;
+  const sel=list.find(x=>x.id===SNAPSEL)||list.find(x=>Object.keys(x.m).some(M=>M<cur))||list[0];
+  const past=Object.keys(sel.m).filter(M=>M<cur).sort(), next=Object.keys(sel.m).filter(M=>M>=cur).sort()[0];
+  const cell=(p,a,good)=>{ const d=a-p, ok=good==='up'?d>=0:d<=0; return `<td>${bmS(p)}</td><td><b>${bmS(a)}</b><br><small style="color:${d===0?'var(--muted)':ok?'var(--ok)':'var(--bad)'};font-weight:700">${d===0?'一樣':(d>0?'+':'-')+bmS(Math.abs(d)).replace('-','')}</small></td>`; };
+  let sum='';
+  if(past.length){ const last=past[past.length-1], P=sel.m[last], A=actualMonth(last), d=A.save-P.save;
+    sum=`<div class="notice" style="background:${d>=0?'var(--ok-soft)':'var(--bad-soft)'};color:${d>=0?'#1f5f3f':'#8a2f2c'}">${d>=0?'🎉':'💪'} 到 <b>${ymLabel(last)}底</b>，實際存款 ${bm(A.save)}，比預測的 ${bm(P.save)} <b>${d>=0?'多':'少'} ${money(Math.abs(d))}</b>。${d<0?'看看下面是收入少了還是支出多了。':'繼續保持！'}</div>`; }
+  return `<div class="card"><h2>🔍 與實際比較</h2>
+    <div class="row" style="flex-wrap:nowrap;gap:8px"><select style="flex:1;min-width:0" onchange="SNAPSEL=this.value;renderSim()">${list.map(x=>`<option value="${x.id}" ${x.id===sel.id?'selected':''}>${esc(x.name)}（${x.date.slice(5).replace('-','/')} 記的）</option>`).join('')}</select>${sel.auto?'':`<button class="danger" style="flex:none" onclick="snapDel('${sel.id}')">刪除</button>`}</div>
+    ${sel.note?`<div class="small muted" style="margin-top:4px">當時的設定：${esc(sel.note)}</div>`:''}
+    ${past.length?`${sum}<div class="lwrap" style="margin-top:8px"><table class="ledger"><tr><th class="lh" rowspan="2">月份</th><th colspan="2">收入</th><th colspan="2">支出</th><th colspan="2">月底存款</th></tr><tr><th>預測</th><th>實際</th><th>預測</th><th>實際</th><th>預測</th><th>實際</th></tr>
+      ${past.map(M=>{ const P=sel.m[M], A=actualMonth(M); return `<tr><td class="lh">${ymLabel(M)}</td>${cell(P.inc,A.inc,'up')}${cell(P.out,A.out,'down')}${cell(P.save,A.save,'up')}</tr>`; }).join('')}</table></div>
+      ${(()=>{ const pm=past.map(M=>[M,actualMonth(M).pend]).filter(x=>x[1]>0); return pm.length?`<div class="small" style="color:#b07800;margin-top:6px">⚠️ ${pm.map(([M,n])=>`${ymShort(M)}還有 ${n} 項沒按「已繳／已收到」`).join('、')}，實際數字沒算到它們。到月結表點兩下標示，或用帳戶「校正餘額」，比較才會準。</div>`:''; })()}
+      <div class="small muted" style="margin-top:6px">綠色＝比預測好（收入多、支出少、存得多），紅色＝比預測差。實際＝真的有記帳、按了已繳／已收到的；月底存款＝那天帳戶裡真的有的錢。</div>`
+      :`<div class="small muted" style="margin-top:8px">⏳ 這份預測是 ${sel.date.slice(0,4)-1911}.${+sel.date.slice(5,7)} 記的，等 <b>${next?ymLabel(next):'這個月'}</b> 過完，就會出現第一個月的對照。</div>`}
+    <div class="row" style="flex-wrap:nowrap;margin-top:10px"><input type="text" id="snapNm" maxlength="20" placeholder="名稱，例：12月決定先還元大" style="flex:1"><button style="flex:none" onclick="snapManual()">📸 記下目前設定</button></div>
+    <div class="small muted" style="margin-top:4px">每個月第一次打開會自動記下「照目前計畫」的預測（最多留 24 個月）。</div></div>`; }
 function simW(v){ v=Math.round(v); const a=Math.abs(v); return a>=10000?`${v<0?'-':''}$${(a/10000).toFixed(a>=1000000?0:1).replace(/\.0$/,'')}萬`:bm(v); }
-function renderSim(){ page='sim'; nav(); SIMMEMO={}; const c=simCfg(), r=simSeries(SIMN,c), debts=S.debts.filter(d=>d.kind==='loan'&&(debtBal()[d.id]||0)>0&&d.monthly>0);
+function renderSim(){ page='sim'; nav(); snapAuto(); SIMMEMO={}; const c=simCfg(), r=simSeries(SIMN,c), debts=S.debts.filter(d=>d.kind==='loan'&&(debtBal()[d.id]||0)>0&&d.monthly>0);
   const nw=SIMV==='nw', saved=S.simSaved||[], ext=saved.map((x,j)=>({x,j,color:SIM_COL[j%3],name:x.name})).filter(e=>e.x.on).map(e=>{ const q=simSeries(SIMN,simCfg(e.x.cfg)); return Object.assign(e,{q,vals:nw?q.nwS:q.sc,pr:q.prS}); });
   const rv=nw?{months:r.months,base:r.nwB,sc:r.nwS}:r;
   SIMMEMO=null;
@@ -2667,6 +2704,7 @@ function renderSim(){ page='sim'; nav(); SIMMEMO={}; const c=simCfg(), r=simSeri
    ${ext.length?`<div class="card"><h2>⚖️ 方案比較</h2><div class="lwrap"><table class="ledger"><tr><th class="lh">方案</th>${pts.map(k=>`<th>${simLenLabel(k)}後</th>`).join('')}<th>最低點</th>${nw?'':'<th>會不會變負的</th>'}<th>最高還款壓力</th></tr>
      ${cmpRows.map(e=>{ const t=simStat(e.vals,r.months); return `<tr><td class="lh"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${e.color};margin-right:6px"></i>${esc(e.name)}</td>${pts.map(k=>`<td class="${e.vals[k-1]<0?'neg':''}">${bmS(Math.round(e.vals[k-1]))}</td>`).join('')}<td class="${t.lowV<0?'neg':''}">${bmS(Math.round(t.lowV))}<br><small class="muted">${t.lowM.slice(0,4)-1911}.${+t.lowM.slice(5)}</small></td>${nw?'':`<td>${t.negM?`<b style="color:var(--bad)">${t.negM.slice(0,4)-1911}.${+t.negM.slice(5)} 起</b>`:'<span style="color:var(--ok)">✓ 不會</span>'}</td>`}${(()=>{ const q=prStat(e.pr,r.months), L=prLevel(q.mx); return `<td style="color:${L.c};font-weight:700">${prPct(q.mx)}<br><small class="muted" style="font-weight:400">${q.mM?`${q.mM.slice(0,4)-1911}.${+q.mM.slice(5)}`:''}</small></td>`; })()}</tr>`; }).join('')}</table></div>
      <div class="small muted" style="margin-top:6px">數字是那個月底預計的${nw?'淨資產':'存款'}。哪個方案最低點最高、又不會變負的、還款壓力又不高，通常比較穩。</div></div>`:''}
+   ${snapCard()}
    <div class="card"><details><summary><b>逐月明細</b>（點這裡展開）</summary><div class="lwrap" style="margin-top:8px"><table class="ledger"><tr><th class="lh">月份</th><th>照目前</th><th>目前設定</th>${ext.map(e=>`<th>${esc(e.name)}</th>`).join('')}</tr>${r.months.map((M,i)=>`<tr><td class="lh">${ymLabel(M)}</td><td class="${r.base[i]<0?'neg':''}">${bm(Math.round(r.base[i]))}</td><td class="${r.sc[i]<0?'neg':'pos'}"><b>${bm(Math.round(r.sc[i]))}</b></td>${ext.map(e=>`<td class="${e.vals[i]<0?'neg':''}">${bm(Math.round(e.vals[i]))}</td>`).join('')}</tr>`).join('')}</table></div></details></div>
   </div><div class="col">
    <div class="card"><h2>📁 我的方案（最多 3 個）</h2>
@@ -2988,7 +3026,7 @@ function restoreFile(f){ const fr=new FileReader();
 window.addEventListener('beforeunload',e=>{ if(dirty){e.preventDefault();e.returnValue='';} });
 (function init(){
   try{localStorage.setItem('__t','1');localStorage.removeItem('__t');}catch(e){alert('注意：目前瀏覽器無法保存資料（可能是無痕模式或已封鎖網站資料），關閉後資料會遺失。');}
-  purgeExpired(); applyLook(); applyBg(); renderHome();
+  purgeExpired(); applyLook(); applyBg(); snapAuto(); renderHome();
 })();
 document.addEventListener('click',e=>{});
 window.go2=go2;
@@ -3007,7 +3045,7 @@ const _go2=go2; window.go2=function(k){ if(k==='trash'){ selT=new Set(); renderT
   const busy=()=>dirty||document.querySelector('.modal')||(document.activeElement&&/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)&&document.activeElement.value);
   const tick=()=>{ const t=today();
     if(t!==last){ const om=last.slice(0,7), nm=t.slice(0,7), od=last; last=t;
-      if(om!==nm){ if(CALM===om) CALM=nm; if(BM===om) BM=nm; if(mg.month===om) mg.month=nm; }
+      if(om!==nm){ snapAuto(); if(CALM===om) CALM=nm; if(BM===om) BM=nm; if(mg.month===om) mg.month=nm; }
       if(CALD===od) CALD=t; if(mg.day===od) mg.day=t; wait=true; }
     if(!wait||busy()) return; wait=false; const y=window.scrollY; try{ go(page); }catch(e){} window.scrollTo(0,y);
     flash(t.slice(8)==='01'?`已換到 ${ymLabel(t.slice(0,7))}，月結表已更新 ✦`:'日期換了，畫面已更新 ✦'); };
