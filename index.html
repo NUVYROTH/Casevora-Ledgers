@@ -464,6 +464,7 @@ table.ledger td.part{font-style:normal}
 .prbars b{position:absolute;left:0;right:0;border-top:2px dashed var(--muted);opacity:.6;pointer-events:none}
 .prdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .prk .kpi .v{padding-right:0}.prk .kpi .t{min-height:44px}
+table.ledger td .lnote{font-size:11px;font-weight:700;font-style:normal;color:#b07800;line-height:1.2;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -1969,7 +1970,7 @@ const GUIDES={
   gStep(4,'這個月能存多少',gR(`${gK('預計收入','$49,900','var(--ok)')}${gK('要繳的錢','$45,000','var(--bad)')}`)+gR(`${gK('生活費','$5,000','#e0a100')}${gK('可以存','-$100','var(--bad)')}`),
    `<p>最上面四張卡會算：<b>預計收入 − 要繳的錢 − 生活費 = 這個月預計可以存</b>，跟📒月結表的「餘額」是同一個數字（已經記的加班費、其他收入和支出也算進去）。</p><p>變成<b>紅色負數</b>代表這個月會不夠用，可以早點想辦法（延後、少花一點）。換月份就能看之後每個月。</p>`),
   gStep(5,'📒 月結表：像 Excel 一樣看每個月',gC(`<table style="width:100%;font-size:11px;border-collapse:collapse"><tr style="background:var(--brand-soft)"><td><b>項目</b></td><td style="text-align:right"><b>115.12</b></td><td style="text-align:right"><b>116.1</b></td></tr><tr><td>薪水</td><td style="text-align:right;color:var(--ok)">49,900</td><td style="text-align:right;color:var(--ok)">49,900</td></tr><tr><td>房租</td><td style="text-align:right;color:var(--bad)">-3,900</td><td style="text-align:right;color:var(--bad)">-3,900</td></tr><tr style="border-top:2px solid var(--ink)"><td><b>餘額</b></td><td style="text-align:right"><b>5,500</b></td><td style="text-align:right"><b>6,777</b></td></tr><tr style="background:#fff8d6"><td><b>存款</b></td><td style="text-align:right"><b>22,471</b></td><td style="text-align:right"><b>29,248</b></td></tr><tr><td>　💵 現金</td><td style="text-align:right">4,400</td><td></td></tr><tr><td>　🏦 銀行</td><td style="text-align:right">18,000</td><td></td></tr></table>`)+gR(gB('📒 月結表',{pr:1,hl:1,n:1})),
-   `<p>切到「📒 月結表」${gN(1)}（首頁收支表右上角也有連結）。左邊是項目，<b>每個月一欄</b>，可以選看 3、6、12 個月；手機往右滑看其他月份。</p><ul><li><b>餘額</b>：這個月收入 − 支出。</li><li><b>⬇️ 匯出 Excel</b>：把畫面上這幾個月的月結表（含總計）存成 Excel 檔（檔名 xiaozhang_monthly_月份.xlsx），數字可以在 Excel 裡直接加總、列印。<b>顏色跟畫面一樣</b>：已繳的有底色、收入綠色、支出紅色、預計是灰色斜體、總計和存款有黃底，主色跟著你選的色調（需要網路）。</li><li><b>總計</b>（最右邊一欄）：畫面上這幾個月加起來，例如 6 個月總共繳多少房租、總共存下多少；存款那格是最後一個月的期末金額。</li><li><b>存款</b>：這個月結束時大概有多少錢（過去＝月底實際、本月＝現在＋還沒發生的、之後＝預估）。</li><li><b>現金／銀行</b>：存款分成身上和銀行各多少（過去和本月）。</li><li><b>點一下格子</b>可以改數字，<b>空的「—」格子也可以點</b>，直接填那個月的金額（例：下個月水電已經知道多少）；固定項目可選「只改這個月」或「這個月起之後都改」；生活費、加班費只改那個月。</li><li><b>延後的那一期</b>：延後到下個月後，那一格會分成兩小格（例如「11月期」「12月期」），繳了的那一期會變成 ✓ 有底色，還沒繳的是淡色。點一下會一期一期列出來，可以分別「標示已繳」「修改」「再延後一個月」「取消延後」；<b>點兩下</b>就是兩期一起標示已繳。</li><li><b>換月份會自動更新</b>：例如 12/1 00:00 一過，月結表、行事曆、繳費狀態會自動換到新的月份，上個月改成「實際」的數字；網頁開著也會更新（手機切回來時就會更新）。</li><li><b>打錯、多打一格</b>：點那一格 →「🗑 刪除」，選「只刪這一格」或「從這個月起整列都刪掉」。</li><li><b>＋ 新增一列</b>（表格下面）：加新的分期、固定支出或收入，可以選只有一個月或每月、每幾個月。</li><li><b>點兩下</b>切換已繳／未繳，已繳的格子會<b>填滿顏色</b>（跟著你選的色調）。</li><li><b>全部聯動</b>：在這裡改的金額，繳費狀態、清單、收支表、首頁提醒都會一起變；行事曆上方的「預計可以存」、收支表的「預計結餘」和這裡的「餘額」是同一個數字。</li><li>淡色斜體＝預計。</li></ul>`)]},
+   `<p>切到「📒 月結表」${gN(1)}（首頁收支表右上角也有連結）。左邊是項目，<b>每個月一欄</b>，可以選看 3、6、12 個月；手機往右滑看其他月份。</p><ul><li><b>餘額</b>：這個月收入 − 支出。</li><li><b>⬇️ 匯出 Excel</b>：把畫面上這幾個月的月結表（含總計）存成 Excel 檔（檔名 xiaozhang_monthly_月份.xlsx），數字可以在 Excel 裡直接加總、列印。<b>顏色跟畫面一樣</b>：已繳的有底色、收入綠色、支出紅色、預計是灰色斜體、總計和存款有黃底，主色跟著你選的色調（需要網路）。</li><li><b>總計</b>（最右邊一欄）：畫面上這幾個月加起來，例如 6 個月總共繳多少房租、總共存下多少；存款那格是最後一個月的期末金額。</li><li><b>存款</b>：這個月結束時大概有多少錢（過去＝月底實際、本月＝現在＋還沒發生的、之後＝預估）。</li><li><b>現金／銀行</b>：存款分成身上和銀行各多少（過去和本月）。</li><li><b>點一下格子</b>可以改數字，<b>空的「—」格子也可以點</b>，直接填那個月的金額（例：下個月水電已經知道多少）；固定項目可選「只改這個月」或「這個月起之後都改」；生活費、加班費只改那個月。</li><li><b>請假的原因</b>：薪水、節金＋加給的格子下面會出現小字，例如「扣請假 $1,663」「請假 12h 這期不扣」。點那一格會列出哪幾天請了什麼假、怎麼算出這個數字。</li><li><b>延後的那一期</b>：延後到下個月後，那一格會分成兩小格（例如「11月期」「12月期」），繳了的那一期會變成 ✓ 有底色，還沒繳的是淡色。點一下會一期一期列出來，可以分別「標示已繳」「修改」「再延後一個月」「取消延後」；<b>點兩下</b>就是兩期一起標示已繳。</li><li><b>換月份會自動更新</b>：例如 12/1 00:00 一過，月結表、行事曆、繳費狀態會自動換到新的月份，上個月改成「實際」的數字；網頁開著也會更新（手機切回來時就會更新）。</li><li><b>打錯、多打一格</b>：點那一格 →「🗑 刪除」，選「只刪這一格」或「從這個月起整列都刪掉」。</li><li><b>＋ 新增一列</b>（表格下面）：加新的分期、固定支出或收入，可以選只有一個月或每月、每幾個月。</li><li><b>點兩下</b>切換已繳／未繳，已繳的格子會<b>填滿顏色</b>（跟著你選的色調）。</li><li><b>全部聯動</b>：在這裡改的金額，繳費狀態、清單、收支表、首頁提醒都會一起變；行事曆上方的「預計可以存」、收支表的「預計結餘」和這裡的「餘額」是同一個數字。</li><li>淡色斜體＝預計。</li></ul>`)]},
  bills:{t:'繳費狀態使用說明',steps:()=>[
   gStep(1,'選月份、選分頁',gR(`${gB('◀')}<b>2026年11月</b>${gB('▶')}`)+gR(`${gN(1)}${gB('未繳（2）',{dk:1})}${gB('逾期（1）')}${gB('已繳（8）')}${gB('已延後')}${gB('全部')}`),
    `<p>用 ◀ ▶ 換月份。分頁${gN(1)}可以只看未繳、逾期、已繳、已延後。</p><p>狀態：${gTag('待繳')} 還沒到期、${gTag('今天到期','today')}、${gTag('逾期','late')} 過了期限還沒按完成、${gTag('已繳','done')}、${gTag('已延後 → 12月','moved')}。</p>`),
@@ -2405,7 +2406,7 @@ function ledgerTable(start,n){ const cur=today().slice(0,7), months=[...Array(n)
     if(run===null) run=moneyAt().all; run+=d.net; return {v:run,act:false}; });
   LEDC=[]; const cell=(v,done,M,key,meta)=>{ if(v===undefined){ const i=LEDC.push({M,key,meta:null})-1; return `<td class="lz lc" onclick="ledEmpty(${i})" title="點一下填這個月的金額">—</td>`; } const i=LEDC.push({M,key,meta})-1, tick=meta&&meta.length>=1&&meta.every(x=>x.t==='rec');
     const part=tick&&meta.length>1&&!done&&meta.some(x=>S.recurDone[x.k]==='done');
-    return `<td class="lc ${v<0?'neg':'pos'} ${done?'dn fill':part?'part':M<cur?'':'pl'}" title="${done?'已發生':'預計'}・點一下修改${tick?'，點兩下切換已繳／未繳':''}" onclick="ledClick(${i})" ondblclick="ledDbl(${i})">${tick&&meta.length>1?(()=>{ const ps=meta.slice().sort((a,b)=>a.k.localeCompare(b.k)).map(x=>{ const [id,ym]=x.k.split('|'), r=recById(id), d=S.recurDone[x.k]==='done'; return `<div class="lsub ${d?'ok':''}">${d?'✓ ':''}<small>${+ym.slice(5)}月期</small> ${v<0?'-':''}${money(r?recAmt(r,ym):0)}</div>`; }); return ps.join(''); })():`${done&&tick?'<span class="lck">✓</span>':''}${v<0?'-':''}${money(Math.abs(Math.round(v)))}`}</td>`; };
+    return `<td class="lc ${v<0?'neg':'pos'} ${done?'dn fill':part?'part':M<cur?'':'pl'}" title="${done?'已發生':'預計'}・點一下修改${tick?'，點兩下切換已繳／未繳':''}" onclick="ledClick(${i})" ondblclick="ledDbl(${i})">${tick&&meta.length>1?(()=>{ const ps=meta.slice().sort((a,b)=>a.k.localeCompare(b.k)).map(x=>{ const [id,ym]=x.k.split('|'), r=recById(id), d=S.recurDone[x.k]==='done'; return `<div class="lsub ${d?'ok':''}">${d?'✓ ':''}<small>${+ym.slice(5)}月期</small> ${v<0?'-':''}${money(r?recAmt(r,ym):0)}</div>`; }); return ps.join(''); })():`${done&&tick?'<span class="lck">✓</span>':''}${v<0?'-':''}${money(Math.abs(Math.round(v)))}${(()=>{ if(!tick||meta.length!==1||done) return ''; const [id,ym]=meta[0].k.split('|'), h=hintInfo(recById(id),ym); return h&&h.short?`<div class="lnote">${h.short}</div>`:''; })()}`}</td>`; };
   const head=`<tr><th class="lh">項目</th>${months.map(M=>`<th class="${M===cur?'curm':''}">${M.slice(0,4)-1911}.${+M.slice(5)}${M===cur?'<br><small>本月</small>':''}</th>`).join('')}<th class="ltot">總計<br><small>${n} 個月</small></th></tr>`;
   const tot=v=>`<td class="ltot ${v<0?'neg':'pos'}">${v<0?'-':''}${money(Math.abs(Math.round(v)))}</td>`;
   const secSum=key=>data.reduce((a,d)=>a+Object.entries(d.rows).filter(([k])=>k.startsWith(key+'|')).reduce((x,[,v])=>x+v,0),0);
@@ -2505,6 +2506,13 @@ function ledAddRow(start){ const m=ledModal('＋ 新增一列',`<div class="grid
     const o=JSON.stringify(S.recurring); S.recurring.push({id:newId(),name,kind,amount:amt,day,start:st,end:ev===0?st:(to||''),acct:$('#arC').value,debt:'',every:ev===0?1:ev});
     if(!persist()){ S.recurring=JSON.parse(o); return; } m.remove(); rerender(); flash(`已新增「${name}」✦`); }; }
 
+/* 月結表：收入格子為什麼是這個數字（請假扣薪、節金扣請假） */
+function hintInfo(x,ym){ if(!x||x.kind!=='income'||S.recurAmt[x.id+'|'+ym]!==undefined) return null; const prev=ymAdd(ym,-1);
+  if(/薪水|薪資|月薪/.test(x.name)){ const ds=S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(prev)); if(!ds.length) return null; const cut=lvPayCut(prev);
+    return {short:cut?`扣請假 ${money(cut)}`:`請假 不扣薪`,html:`<b>${ymShort(prev)}請假，從這個月 10 號的薪水扣：</b><ul style="margin:4px 0;padding-left:18px">${ds.map(d=>`<li>${fmtMD(d.date)} ${OT_KIND[d.kind]} ${d.hrs} 小時${(LV_PAY[d.kind]??1)===0?'（不扣薪）':(LV_PAY[d.kind]??1)<1?'（扣半薪）':''}</li>`).join('')}</ul>底薪 ${money(x.amount)} − 請假扣 ${money(cut)} ＝ <b>${money(Math.max(0,x.amount-cut))}</b>`}; }
+  if(/節金|加給|證書/.test(x.name)&&S.ot.allow.length){ const c=bonusCalc(prev); if(c.pay.slice(0,7)!==ym||!c.full) return null; const hrs=Math.round(c.wSum*10)/10;
+    return {short:c.cut?`扣請假 ${money(c.cut)}`:hrs?`請假 ${hrs}h 這期不扣`:'',html:`<b>${c.label}</b>（加班頁「🎁 節金＋加給預估」）<ul style="margin:4px 0;padding-left:18px">${c.parts.map(p=>`<li>${esc(p.n)} ${money(p.full)}${p.cut?` <span style="color:var(--bad)">−${money(p.cut)}</span>`:''}</li>`).join('')}</ul>這期請假 <b>${hrs} 小時</b>，${c.on?(c.cut?`依比例扣 <b style="color:var(--bad)">${money(c.cut)}</b>`:'不用扣'):`<b>這期還不扣</b>（從 ${S.ot.bonusFrom?`${S.ot.bonusFrom.slice(0,4)-1911}.${+S.ot.bonusFrom.slice(5)}`:'設定的月份'} 發的才開始扣）`}<br>合計 ${money(c.full)}${c.cut?` − ${money(c.cut)}`:''} ＝ <b>${money(c.net)}</b>`}; }
+  return null; }
 function ledClick(i){ clearTimeout(LEDT); LEDT=setTimeout(()=>ledEdit(i),260); }
 function ledDbl(i){ clearTimeout(LEDT); const c=LEDC[i]; if(!c||!c.meta||!c.meta.length||!c.meta.every(x=>x.t==='rec')){ ledEdit(i); return; }
   if(c.meta.length===1){ ledToggle(c.meta[0].k,c.M); return; } const todo=c.meta.filter(x=>S.recurDone[x.k]!=='done'); if(!todo.length){ ledEdit(i); return; } todo.forEach(x=>ledToggle(x.k,c.M)); }
@@ -2520,8 +2528,10 @@ function ledEdit(i){ const c=LEDC[i]; if(!c||!c.meta) return; const M=c.M, [sec,
       m.querySelector('#leDel').onclick=()=>{ m.remove(); ledDelete(k); };
       m.querySelector('#leUn').onclick=()=>{ m.remove(); billUndo(k); };
       m.querySelector('#leOk').onclick=()=>{ const v=Math.round(Number($('#leA').value)*100)/100; if(!(v>0)){ alert('金額要大於 0'); return; } if(r){ const o=r.amount; r.amount=v; if(!persist()){ r.amount=o; return; } } m.remove(); rerender(); flash('已修改 ✦'); }; return; }
-    const m=ledModal(`${esc(x.name)}・${ymLabel(ym)}`,`<div class="small muted" style="margin-bottom:8px">原本 ${money(x.amount)}${S.recurAmt[k]!==undefined?`，這個月已改成 ${money(S.recurAmt[k])}`:''}</div>
-      <label class="f">新的金額</label><input type="number" id="leA" inputmode="decimal" value="${recAmt(x,ym)}">
+    const hi=hintInfo(x,ym), hv=(recurHint(x,ym)||{}).amt, shown=S.recurAmt[k]!==undefined?S.recurAmt[k]:hv!==undefined?hv:x.amount;
+    const m=ledModal(`${esc(x.name)}・${ymLabel(ym)}`,`<div class="small muted" style="margin-bottom:8px">${hi?`表上是 ${money(shown)}（設定的金額 ${money(x.amount)}）`:`原本 ${money(x.amount)}`}${S.recurAmt[k]!==undefined?`，這個月已改成 ${money(S.recurAmt[k])}`:''}</div>
+      ${hi?`<div class="notice small" style="margin:0 0 10px;background:var(--tint)">🔎 ${hi.html}</div>`:''}
+      <label class="f">新的金額</label><input type="number" id="leA" inputmode="decimal" value="${shown}">
       <div class="impmode" style="margin-top:10px"><label class="opt"><input type="radio" name="leM" value="one" checked><div><b>① 只改這個月</b><div class="small muted">例如這個月水電比較貴，其他月份不變。</div></div></label>
         <label class="opt"><input type="radio" name="leM" value="all"><div><b>② 這個月起之後都改</b><div class="small muted">例如房租漲價，${ymLabel(ym)}之後每次都用新金額。</div></div></label></div>`,
       `<button class="danger" id="leDel">🗑 刪除</button><button class="primary" id="leOk">儲存</button><button class="dark" id="leDone">✓ ${inc?'已收到':'已繳'}</button>${S.recurMove[k]?'<button id="leUm">取消延後</button>':''}${S.recurAmt[k]!==undefined?'<button id="leRs">恢復原本金額</button>':''}`);
@@ -2530,7 +2540,8 @@ function ledEdit(i){ const c=LEDC[i]; if(!c||!c.meta) return; const M=c.M, [sec,
     m.querySelector('#leDone').onclick=()=>{ m.remove(); ledToggle(k,ym); };
     const rs=m.querySelector('#leRs'); if(rs) rs.onclick=()=>{ delete S.recurAmt[k]; persist(); m.remove(); rerender(); flash('已恢復原本金額'); };
     m.querySelector('#leOk').onclick=()=>{ const v=Math.round(Number($('#leA').value)*100)/100; if(!(v>0)){ alert('金額要大於 0'); return; } const mode=m.querySelector('input[name=leM]:checked').value, o=JSON.stringify(S);
-      if(mode==='one'){ if(v===x.amount) delete S.recurAmt[k]; else S.recurAmt[k]=v; }
+      if(mode==='one'&&v===shown){ m.remove(); return; }
+      if(mode==='one'){ if(v===(hv!==undefined?hv:x.amount)) delete S.recurAmt[k]; else S.recurAmt[k]=v; }
       else { recSplitFrom(x,ym,v); }
       if(!persist()){ S=JSON.parse(o); return; } m.remove(); rerender(); flash(mode==='one'?`${ymShort(ym)}的${x.name}改成 ${money(v)} ✦`:`${x.name}從 ${ymLabel(ym)}起改成 ${money(v)} ✦`); };
     return; }
