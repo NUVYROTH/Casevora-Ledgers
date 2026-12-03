@@ -609,7 +609,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   s.debts=s.debts.filter(d=>d&&/^[\w-]{1,40}$/.test(String(d.id))&&String(d.name||'').trim()&&['loan','person'].includes(d.kind)).map(d=>({id:String(d.id),name:String(d.name).trim().slice(0,20),kind:d.kind,
     init:Number.isFinite(Number(d.init))?Number(d.init):0,monthly:Number(d.monthly)>0?Number(d.monthly):0,dueDay:dayOk(d.dueDay),payAcct:/^[\w-]{1,40}$/.test(String(d.payAcct||''))?String(d.payAcct):'',created:/^\d{4}-\d{2}-\d{2}$/.test(String(d.created||''))?d.created:'',sub:['loan','inst','other'].includes(d.sub)?d.sub:'loan',orig:Number(d.orig)>0?Number(d.orig):0,end:/^\d{4}-\d{2}-\d{2}$/.test(String(d.end||''))?d.end:'',rate:Number(d.rate)>0&&Number(d.rate)<60?Math.round(Number(d.rate)*10000)/10000:0}));
   if(!Array.isArray(s.recurring)) s.recurring=[];
-  s.recurring=s.recurring.filter(x=>x&&/^[\w-]{1,40}$/.test(String(x.id))&&String(x.name||'').trim()&&Number(x.amount)>0&&/^\d{4}-\d{2}$/.test(String(x.start||''))).map(x=>({id:String(x.id),name:String(x.name).trim().slice(0,20),kind:['income','expense','debt'].includes(x.kind)?x.kind:'expense',amount:Math.round(Number(x.amount)*100)/100,day:dayOk(x.day)||1,start:x.start,end:/^\d{4}-\d{2}$/.test(String(x.end||''))?x.end:'',acct:/^[\w-]{1,40}$/.test(String(x.acct||''))?String(x.acct):'',debt:/^[\w-]{1,40}$/.test(String(x.debt||''))?String(x.debt):'',every:[1,2,3,4,6,12].includes(Number(x.every))?Number(x.every):1}));
+  s.recurring=s.recurring.filter(x=>x&&/^[\w-]{1,40}$/.test(String(x.id))&&String(x.name||'').trim()&&Number(x.amount)>0&&/^\d{4}-\d{2}$/.test(String(x.start||''))).map(x=>({id:String(x.id),name:String(x.name).trim().slice(0,20),kind:['income','expense','debt','deduct'].includes(x.kind)?x.kind:'expense',amount:Math.round(Number(x.amount)*100)/100,day:dayOk(x.day)||1,start:x.start,end:/^\d{4}-\d{2}$/.test(String(x.end||''))?x.end:'',acct:/^[\w-]{1,40}$/.test(String(x.acct||''))?String(x.acct):'',debt:/^[\w-]{1,40}$/.test(String(x.debt||''))?String(x.debt):'',every:[1,2,3,4,6,12].includes(Number(x.every))?Number(x.every):1}));
   if(!s.recurDone||typeof s.recurDone!=='object'||Array.isArray(s.recurDone)) s.recurDone={};
   const isObj=o=>o&&typeof o==='object'&&!Array.isArray(o), KEYRE=/^[\w-]{1,40}\|\d{4}-\d{2}$/, YMRE=/^\d{4}-\d{2}$/, phList=a=>Array.isArray(a)?a.filter(i=>/^[\w-]{1,60}$/.test(String(i))).map(String).slice(0,20):[];
   const mv={}; if(isObj(s.recurMove)) Object.entries(s.recurMove).forEach(([k,v])=>{ if(KEYRE.test(k)&&YMRE.test(String(v))) mv[k]=String(v); }); s.recurMove=mv;
@@ -1564,7 +1564,7 @@ function delGoal(id){
 }
 
 /* ---------- 每月固定收支 ---------- */
-const RC_KIND={income:'💰 收入',expense:'💸 支出',debt:'🏦 還負債'};
+const RC_KIND={income:'💰 收入',expense:'💸 支出',debt:'🏦 還負債',deduct:'✂️ 從薪水扣'};
 function recById(id){return S.recurring.find(x=>x.id===id);}
 function recAmt(x,M){ const v=S.recurAmt[x.id+'|'+M]; return v!==undefined?v:x.amount; }
 function withAmt(x,M){ const v=S.recurAmt[x.id+'|'+M]; return v!==undefined?Object.assign({},x,{amount:v}):x; }
@@ -1614,15 +1614,16 @@ function foldBox(k,label,inner){ let open=false; try{ open=localStorage.getItem(
   return `<details class="fold" ${open?'open':''} ontoggle="try{localStorage.setItem('casevoraXiaozhang_fold_${k}',this.open?'1':'0')}catch(e){}"><summary><b>${label}</b><span class="small muted">（點這裡展開／收合）</span></summary><div style="margin-top:8px">${inner}</div></details>`; }
 function recurListHTML(){
   if(!S.recurring.length) return '<div class="muted small">還沒有固定收支。可以在下面新增，或用「匯入 Excel」一次匯入。</div>';
-  return S.recurring.slice().sort((a,b)=>({income:0,expense:1,debt:2}[a.kind]-{income:0,expense:1,debt:2}[b.kind])||a.start.localeCompare(b.start)).map(x=>`<div class="acc compact"><div class="mid"><div style="font-weight:700">${esc(x.name)} <span class="tag">${RC_KIND[x.kind].slice(2).trim()}</span></div>
+  return S.recurring.slice().sort((a,b)=>({income:0,deduct:1,expense:2,debt:3}[a.kind]-{income:0,deduct:1,expense:2,debt:3}[b.kind])||a.start.localeCompare(b.start)).map(x=>`<div class="acc compact"><div class="mid"><div style="font-weight:700">${esc(x.name)} <span class="tag">${RC_KIND[x.kind].slice(2).trim()}</span></div>
     <div class="small muted">${freqTxt(x)} ${x.day} 號・${esc(acctName(x.acct))}${x.kind==='debt'&&debtById(x.debt)?'・'+esc(debtById(x.debt).name):''}・${x.start.replace('-','/')} 起${x.end?'～'+x.end.replace('-','/'):''}</div></div>
-    <div class="bal" style="color:${x.kind==='income'?'var(--ok)':'var(--bad)'}">${x.kind==='income'?'+':'-'}${money(x.amount)}</div>
+    <div class="bal" style="color:${x.kind==='income'?'var(--ok)':x.kind==='deduct'?'#b07800':'var(--bad)'}">${x.kind==='income'?'+':'-'}${money(x.amount)}${x.kind==='deduct'?'<div class="small" style="font-weight:400">從薪水扣</div>':''}</div>
     <div class="ops"><button onclick="editRecur('${x.id}')">修改</button><button class="danger" onclick="delRecur('${x.id}')">刪除</button></div></div>`).join('');
 }
 function recurFormHTML(pre,x){ x=x||{kind:'expense',day:10,start:today().slice(0,7)};
   const debtOpts=S.debts.map(d=>`<option value="${d.id}" ${d.id===x.debt?'selected':''}>${esc(d.name)}</option>`).join('');
   return `<div class="grid"><div><label class="f">項目</label><input type="text" id="${pre}Name" maxlength="20" value="${esc(x.name||'')}" placeholder="例如：房租、貸款1"></div>
-    <div><label class="f">類型</label><select id="${pre}Kind" onchange="$('#${pre}DebtW').style.display=this.value==='debt'?'':'none'">${Object.entries(RC_KIND).map(([k,n])=>`<option value="${k}" ${k===x.kind?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label class="f">類型</label><select id="${pre}Kind" onchange="$('#${pre}DebtW').style.display=this.value==='debt'?'':'none';$('#${pre}DedW').style.display=this.value==='deduct'?'':'none'">${Object.entries(RC_KIND).map(([k,n])=>`<option value="${k}" ${k===x.kind?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div id="${pre}DedW" class="small" style="grid-column:1/-1;color:#b07800;${x.kind==='deduct'?'':'display:none'}">✂️ 從薪水扣：公司直接從薪水扣掉（勞保、健保、職福金），你不用自己去繳。不會出現在繳費狀態、不算支出；月結表的「薪水」會直接顯示扣完的實領。「幾號」填跟薪水同一天就好。</div>
     <div id="${pre}DebtW" style="${x.kind==='debt'?'':'display:none'}"><label class="f">連到哪筆負債</label><select id="${pre}Debt">${debtOpts||'<option value="">（請先到「負債」新增）</option>'}</select></div>
     <div><label class="f">金額</label><input type="number" id="${pre}Amt" inputmode="decimal" value="${x.amount||''}"></div>
     <div><label class="f">幾號</label><input type="number" id="${pre}Day" inputmode="numeric" value="${x.day||''}"></div>
@@ -1631,6 +1632,11 @@ function recurFormHTML(pre,x){ x=x||{kind:'expense',day:10,start:today().slice(0
     <div><label class="f">從哪個月開始</label><input type="month" id="${pre}Start" value="${x.start||''}"></div>
     <div><label class="f">到哪個月結束（選填）</label><input type="month" id="${pre}End" value="${x.end||''}"></div></div>`;
 }
+/* 改成「從薪水扣」：這個月起已經記成支出的那幾筆要拿掉，不然會扣兩次 */
+function dedConvert(x){ const cur=today().slice(0,7), recs=R.filter(r=>!r.deleted&&r.recur===x.id&&r.recurMonth>=cur);
+  if(recs.length&&!confirm(`「${x.name}」${recs.map(r=>ymShort(r.recurMonth)).join('、')}已經記成支出（按過已繳）。\n改成「從薪水扣」後，這幾筆會移到「最近刪除」（30 天內可救回），改由薪水直接扣，才不會扣兩次。\n（那個月的薪水如果已經按了已收到，金額也會一起改成扣完的實領。）\n以前月份的紀錄不會動。確定嗎？`)) return false;
+  recs.forEach(r=>{ r.deleted=true; r.deletedAt=today(); const ms=mainSalary(r.recurMonth), sr=ms&&R.find(y=>!y.deleted&&y.recur===ms.id&&y.recurMonth===r.recurMonth); if(sr) sr.amount=Math.max(0,Math.round((sr.amount-r.amount)*100)/100); }); ['recurDone','recurMove'].forEach(f=>Object.keys(S[f]).forEach(k=>{ const [i,m]=k.split('|'); if(i===x.id&&m>=cur) delete S[f][k]; })); return true; }
+function dedAfter(){ const cur=today().slice(0,7); S.simSnap=(S.simSnap||[]).filter(y=>!(y.auto&&y.date.slice(0,7)===cur)); }
 function readRecurForm(pre){
   const g=k=>$('#'+pre+k).value.trim(), name=g('Name'), kind=g('Kind'), amt=parseInit(g('Amt')), day=dayOk(g('Day')), start=g('Start'), end=g('End'), debt=kind==='debt'?g('Debt'):'';
   if(!name){alert('請填寫項目');return null;} if(Number.isNaN(amt)||!(amt>0)){alert('金額要是大於 0 的數字');return null;}
@@ -1645,7 +1651,7 @@ function editRecur(id){ const x=recById(id); if(!x) return; const m=document.cre
     <div class="muted small" style="margin:8px 0">改金額只影響之後的提醒，已經記好的不會變。</div>
     <div class="row"><button class="primary" id="erOk">儲存</button><button id="erNo">取消</button></div></div>`;
   document.body.appendChild(m); m.querySelector('#erNo').onclick=()=>m.remove();
-  m.querySelector('#erOk').onclick=()=>{ const f=readRecurForm('er'); if(!f) return; const o=JSON.stringify(S); Object.assign(x,f); if(!persist()){S=JSON.parse(o);return;} m.remove(); renderSettings(); flash('已儲存 ✦'); }; }
+  m.querySelector('#erOk').onclick=()=>{ const f=readRecurForm('er'); if(!f) return; const o=JSON.stringify(S), oR=JSON.stringify(R), toDed=f.kind==='deduct'&&x.kind!=='deduct'; if(toDed&&!dedConvert(x)) return; Object.assign(x,f); if(toDed) dedAfter(); if(!persist()){S=JSON.parse(o);R=JSON.parse(oR);return;} m.remove(); renderSettings(); flash('已儲存 ✦'); }; }
 function delRecur(id){ const x=recById(id); if(!x) return; if(!confirm(`確定刪除固定收支「${x.name}」嗎？\n已經記好的紀錄會保留，只是之後不再提醒。`)) return;
   const o=JSON.stringify(S), gone=[]; S.recurring=S.recurring.filter(y=>y.id!==id); ['recurDone','recurMove','att','recurAmt'].forEach(f=>Object.keys(S[f]).forEach(k=>{ if(k.startsWith(id+'|')){ if(f==='att') gone.push(...S.att[k]); delete S[f][k]; } }));
   if(!persist()){S=JSON.parse(o);return;} phDel(gone); renderSettings(); flash('已刪除'); }
@@ -1688,9 +1694,9 @@ function ymShort(ym){ return `${+ym.slice(5)}月`; }
 function billStatus(k,due){ const d=S.recurDone[k]; if(d==='done') return 'done'; if(d==='skip') return 'skip'; const t=today(); return due<t?'late':due===t?'today':'wait'; }
 function billRows(M){ const out=[];
   const db=debtBal(), paidOff=x=>x.kind==='debt'&&debtById(x.debt)&&!(db[x.debt]>0);
-  S.recurring.forEach(x=>{ if(x.kind==='income'||!recurOn(x,M)) return; const k=x.id+'|'+M, mv=S.recurMove[k], due=dueDate(M,x.day); if(paidOff(x)&&!S.recurDone[k]) return;
+  S.recurring.forEach(x=>{ if(x.kind==='income'||x.kind==='deduct'||!recurOn(x,M)) return; const k=x.id+'|'+M, mv=S.recurMove[k], due=dueDate(M,x.day); if(paidOff(x)&&!S.recurDone[k]) return;
     const xx=withAmt(x,M); out.push(mv&&mv!==M?{x:xx,k,orig:M,show:M,due,st:'moved',to:mv}:{x:xx,k,orig:M,show:M,due,st:billStatus(k,due)}); });
-  Object.entries(S.recurMove).forEach(([k,to])=>{ if(to!==M) return; const [id,orig]=k.split('|'); if(orig===M) return; const x0=recById(id), x=x0&&withAmt(x0,orig); if(!x||x.kind==='income') return;
+  Object.entries(S.recurMove).forEach(([k,to])=>{ if(to!==M) return; const [id,orig]=k.split('|'); if(orig===M) return; const x0=recById(id), x=x0&&withAmt(x0,orig); if(!x||x.kind==='income'||x.kind==='deduct') return;
     const due=dueDate(M,x.day); out.push({x,k,orig,show:M,due,st:billStatus(k,due),from:orig}); });
   cardRows(M).forEach(r=>out.push(r));
   return out.sort((a,b)=>a.due.localeCompare(b.due)||a.x.name.localeCompare(b.x.name)); }
@@ -1702,7 +1708,7 @@ function cardRows(M){ const cur=today().slice(0,7), b=balances(), out=[];
     if(paid>0) out.push({x,k,orig:M,show:M,due,st:'done',paid});
     else if(M>=cur&&owed>0&&(M===cur||M===ymAdd(cur,1))) out.push({x,k,orig:M,show:M,due,st:due<today()?'late':due===today()?'today':'wait'}); });
   return out; }
-function billOpen(){ const cur=today().slice(0,7); let first=cur; S.recurring.forEach(x=>{ if(x.kind!=='income'&&x.start<first) first=x.start; });
+function billOpen(){ const cur=today().slice(0,7); let first=cur; S.recurring.forEach(x=>{ if(x.kind!=='income'&&x.kind!=='deduct'&&x.start<first) first=x.start; });
   const out=[]; let ym=first, g=0; while(ym<=cur&&g++<240){ billRows(ym).forEach(b=>{ if(OPEN_ST.includes(b.st)) out.push(b); }); ym=ymAdd(ym,1); }
   return out.sort((a,b)=>a.due.localeCompare(b.due)); }
 function billByKey(k){ const [id,orig]=String(k).split('|'), x0=recById(id); if(!x0||!orig) return null; const x=withAmt(x0,orig), show=S.recurMove[k]||orig; return {x,k,orig,show,due:dueDate(show,x.day)}; }
@@ -1920,8 +1926,11 @@ function allowAdd(){ const name=$('#alName').value.trim().slice(0,20), per=$('#a
 function allowDel(id){ const a=S.ot.allow.find(x=>x.id===id); if(!a||!confirm(`確定刪除「${a.name} ${ymLabel(a.from)}起 ${money(a.amt)}」嗎？`)) return; const o=JSON.stringify(S.ot); S.ot.allow=S.ot.allow.filter(x=>x.id!==id); if(!persist()){ S.ot=JSON.parse(o); return; } renderOT(); }
 function bonusFromSave(){ const v=$('#bnFrom').value, o=JSON.stringify(S.ot); S.ot.bonusFrom=/^\d{4}-\d{2}$/.test(v)?v:''; if(!persist()){ S.ot=JSON.parse(o); return; } renderOT(); flash('已儲存 ✦'); }
 /* 收入提醒自動帶入預估金額：薪水扣上個月請假、節金用預估實拿 */
+function dedList(ym){ return S.recurring.filter(d=>d.kind==='deduct'&&recurOn(d,ym)).map(d=>({x:d,amt:recAmt(d,ym)})); }
+function mainSalary(ym){ return S.recurring.find(y=>y.kind==='income'&&/薪水|薪資|月薪/.test(y.name)&&recurOn(y,ym)); }
 function recurHint(x,ym){ if(x.kind!=='income') return null; const prev=ymAdd(ym,-1);
-  if(/薪水|薪資|月薪/.test(x.name)){ const cut=lvPayCut(prev); return cut?{amt:Math.max(0,x.amount-cut),note:`已預扣 ${ymShort(prev)}請假 ${money(cut)}`}:null; }
+  if(/薪水|薪資|月薪/.test(x.name)){ const cut=lvPayCut(prev), ms=mainSalary(ym), ded=ms&&ms.id===x.id?dedList(ym).reduce((a,d)=>a+d.amt,0):0; if(!cut&&!ded) return null;
+    return {amt:Math.max(0,x.amount-cut-ded),note:[ded?`已扣勞健保等 ${money(ded)}`:'',cut?`已預扣 ${ymShort(prev)}請假 ${money(cut)}`:''].filter(Boolean).join('，')}; }
   if(/節金|加給|證書/.test(x.name)&&S.ot.allow.length){ const c=bonusCalc(prev); if(c.pay.slice(0,7)!==ym||!c.full) return null; return {amt:c.net,note:`加班頁預估（${c.label}）${c.cut?`，已扣請假 ${money(c.cut)}`:''}`}; }
   return null; }
 
@@ -2079,7 +2088,8 @@ const GUIDES={
   gStep(2,'匯入（Excel 或備份檔）',gR(`${gB('下載範本',{n:1})}${gB('選擇檔案匯入',{pr:1,hl:1,n:2})}`)+gC(gR(`<b>📥 匯入預覽</b>`)+gR(`<span class="gx-s">將新增 74 項</span>${gB('確定匯入',{pr:1})}`)),
    `<p>先「下載範本」${gN(1)}，照欄位把資料貼進去；<b>自己做的表直接匯入讀不懂</b>。</p><p>選檔案${gN(2)}後會先預覽，再選：</p><ul><li><b>加進去（不覆蓋）</b>：只加新的，重複的跳過。</li><li><b>清空後匯入（覆蓋）</b>：把帳、帳戶、負債、加班等換成檔案內容；薪資條、常用語會保留。想保險可以勾「先下載備份」。</li></ul><p>選<b>備份檔（.json）</b>會整個換成備份的內容，換手機、換電腦用這個。</p><ul style="display:none"></ul>`),
   gStep(3,'每月固定收支',gC(gR(`<b style="flex:1">房租</b><span class="gx-s">每月 10 號</span><b>-$8,000</b>`)+gR(`${gB('修改')}${gB('刪除',{rd:1})}`),'📅 每月固定收支'),
-   `<p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）；只有一次的，開始和結束設同一個月。</p>`),
+   `<p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
+    <ul><li>已經建成「支出」的：按那一項的「修改」→ 類型改成「從薪水扣」→ 儲存。這個月起已經按過「已繳」的紀錄會移到「最近刪除」，改由薪水扣，才不會扣兩次。</li><li>Excel 匯入：「固定收支」工作表的「類型」欄寫<b>從薪水扣</b>，「每月幾號」跟薪水同一天（例：10）。勞保、健保、職福可以分成三列。</li><li>要改金額：同一個地方按「修改」。改了只影響之後，已經記好的不會變。</li></ul>`),
   gStep(4,'下載備份、從備份還原',gR(`${gB('下載備份',{pr:1,hl:1,n:1})}${gB('從備份還原',{n:2})}`),
    `<p>「下載備份」${gN(1)}會把帳、設定、圖片存成一個檔，請放到<b>這台電腦以外</b>的地方（雲端硬碟或寄給自己）。</p><p>換手機、換電腦或資料不見時，用「從備份還原」${gN(2)}或首頁的「📥 匯入」選備份檔，會<b>取代</b>目前的資料。</p>`),
   gStep(5,'背景圖與透明度',gC(gR(`${gB('上傳圖片',{n:1})}${gIn('兩個都套用（滿版） ▾')}`)+gR(`<span class="gx-s" style="flex:1">背景淡化</span><span class="gx-s">20%</span>`)+gR(`<span class="gx-s" style="flex:1">卡片透明度</span><span class="gx-s">40%</span>`),'🖼️ 背景圖'),
@@ -2388,6 +2398,7 @@ function ledgerMonth(M){ const cur=today().slice(0,7), rows={}, st={}, meta={}, 
     if(e.type==='income'){ if(e.ot){ return; } add('in',e.name,e.amt,e.st==='got',{t:'rec',k:e.k,inc:1}); }
     else add('out',/^cc-/.test(e.k||'')?'信用卡繳款':e.name,-e.amt,e.st==='done',/^cc-/.test(e.k||'')?{t:'card',k:e.k}:{t:'rec',k:e.k}); });
   const recs=live().filter(r=>r.date.startsWith(M)&&!r.recur);
+  if(!mainSalary(M)){ const dd=dedList(M).reduce((a,d)=>a+d.amt,0); if(dd) add('out','從薪水扣（這個月沒有薪水）',-dd,false,{t:'ded'}); }
   monthEvents(M).filter(e=>e.ot).forEach(e=>add('in','加班費',e.amt,e.st==='got',e.st==='got'?{t:'list',f:'otin'}:{t:'ot'}));
   if(S.otEst[M]!==undefined&&!monthEvents(M).some(e=>e.ot)) add('in','加班費',S.otEst[M],false,{t:'ot'});
   const oInc=recs.filter(r=>r.type==='income'&&!isOT(r)).reduce((a,r)=>a+r.amount,0); if(oInc) add('in','其他收入',oInc,true,{t:'list',f:'in'});
@@ -2491,7 +2502,7 @@ function ledDelete(k){ const [id,ym]=String(k).split('|'), x=recById(id); if(!x)
     if(!persist()){ R=JSON.parse(oR); S=JSON.parse(oS); return; } m.remove(); rerender(); flash(mode==='one'?`已刪除 ${ymShort(ym)}的${x.name}`:`${x.name} 從 ${ymShort(ym)} 起已刪除`); }; }
 function ledAddRow(start){ const m=ledModal('＋ 新增一列',`<div class="grid" style="grid-template-columns:1fr 1fr">
     <div style="grid-column:1/-1"><label class="f">名稱</label><input type="text" id="arN" maxlength="20" placeholder="例：手機分期、保險"></div>
-    <div><label class="f">收入還是支出</label><select id="arK"><option value="expense">💸 支出</option><option value="income">💰 收入</option></select></div>
+    <div><label class="f">收入還是支出</label><select id="arK"><option value="expense">💸 支出</option><option value="income">💰 收入</option><option value="deduct">✂️ 從薪水扣（勞健保、職福）</option></select></div>
     <div><label class="f">金額</label><input type="number" id="arA" inputmode="decimal" placeholder="例：1200"></div>
     <div><label class="f">從哪個月</label><input type="month" id="arS" value="${start||today().slice(0,7)}"></div>
     <div><label class="f">每月幾號</label><input type="number" id="arD" inputmode="numeric" value="10"></div>
@@ -2508,8 +2519,9 @@ function ledAddRow(start){ const m=ledModal('＋ 新增一列',`<div class="grid
 
 /* 月結表：收入格子為什麼是這個數字（請假扣薪、節金扣請假） */
 function hintInfo(x,ym){ if(!x||x.kind!=='income'||S.recurAmt[x.id+'|'+ym]!==undefined) return null; const prev=ymAdd(ym,-1);
-  if(/薪水|薪資|月薪/.test(x.name)){ const ds=S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(prev)); if(!ds.length) return null; const cut=lvPayCut(prev);
-    return {short:cut?`扣請假 ${money(cut)}`:`請假 不扣薪`,html:`<b>${ymShort(prev)}請假，從這個月 10 號的薪水扣：</b><ul style="margin:4px 0;padding-left:18px">${ds.map(d=>`<li>${fmtMD(d.date)} ${OT_KIND[d.kind]} ${d.hrs} 小時${(LV_PAY[d.kind]??1)===0?'（不扣薪）':(LV_PAY[d.kind]??1)<1?'（扣半薪）':''}</li>`).join('')}</ul>底薪 ${money(x.amount)} − 請假扣 ${money(cut)} ＝ <b>${money(Math.max(0,x.amount-cut))}</b>`}; }
+  if(/薪水|薪資|月薪/.test(x.name)){ const ds=S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(prev)), ms=mainSalary(ym), dl=ms&&ms.id===x.id?dedList(ym):[]; if(!ds.length&&!dl.length) return null; const cut=lvPayCut(prev), ded=dl.reduce((a,d)=>a+d.amt,0);
+    const short=[ded?`扣勞健保等 ${money(ded)}`:'',ds.length?(cut?`扣請假 ${money(cut)}`:'請假 不扣薪'):''].filter(Boolean).join('・');
+    return {short,html:`${dl.length?`<b>✂️ 從薪水扣（勞健保、職福）：</b><ul style="margin:4px 0;padding-left:18px">${dl.map(d=>`<li>${esc(d.x.name)} ${money(d.amt)}</li>`).join('')}</ul>`:''}${ds.length?`<b>${ymShort(prev)}請假，從這個月 10 號的薪水扣：</b><ul style="margin:4px 0;padding-left:18px">${ds.map(d=>`<li>${fmtMD(d.date)} ${OT_KIND[d.kind]} ${d.hrs} 小時${(LV_PAY[d.kind]??1)===0?'（不扣薪）':(LV_PAY[d.kind]??1)<1?'（扣半薪）':''}</li>`).join('')}</ul>`:''}底薪 ${money(x.amount)}${ded?` − 勞健保等 ${money(ded)}`:''}${cut?` − 請假扣 ${money(cut)}`:''} ＝ <b>實領 ${money(Math.max(0,x.amount-ded-cut))}</b>${dl.length?'<div class="small muted" style="margin-top:4px">要改勞健保、職福的金額：設定 → 每月固定收支 → 那一項按「修改」。</div>':''}`}; }
   if(/節金|加給|證書/.test(x.name)&&S.ot.allow.length){ const c=bonusCalc(prev); if(c.pay.slice(0,7)!==ym||!c.full) return null; const hrs=Math.round(c.wSum*10)/10;
     return {short:c.cut?`扣請假 ${money(c.cut)}`:hrs?`請假 ${hrs}h 這期不扣`:'',html:`<b>${c.label}</b>（加班頁「🎁 節金＋加給預估」）<ul style="margin:4px 0;padding-left:18px">${c.parts.map(p=>`<li>${esc(p.n)} ${money(p.full)}${p.cut?` <span style="color:var(--bad)">−${money(p.cut)}</span>`:''}</li>`).join('')}</ul>這期請假 <b>${hrs} 小時</b>，${c.on?(c.cut?`依比例扣 <b style="color:var(--bad)">${money(c.cut)}</b>`:'不用扣'):`<b>這期還不扣</b>（從 ${S.ot.bonusFrom?`${S.ot.bonusFrom.slice(0,4)-1911}.${+S.ot.bonusFrom.slice(5)}`:'設定的月份'} 發的才開始扣）`}<br>合計 ${money(c.full)}${c.cut?` − ${money(c.cut)}`:''} ＝ <b>${money(c.net)}</b>`}; }
   return null; }
@@ -2517,7 +2529,7 @@ function ledClick(i){ clearTimeout(LEDT); LEDT=setTimeout(()=>ledEdit(i),260); }
 function ledDbl(i){ clearTimeout(LEDT); const c=LEDC[i]; if(!c||!c.meta||!c.meta.length||!c.meta.every(x=>x.t==='rec')){ ledEdit(i); return; }
   if(c.meta.length===1){ ledToggle(c.meta[0].k,c.M); return; } const todo=c.meta.filter(x=>S.recurDone[x.k]!=='done'); if(!todo.length){ ledEdit(i); return; } todo.forEach(x=>ledToggle(x.k,c.M)); }
 function ledToggle(k,M){ const [id,ym]=String(k).split('|'), x=recById(id); if(!x) return; const done=S.recurDone[k]==='done';
-  if(done){ billUndo(k); return; } const amt=recAmt(x,ym), due=dueDate(S.recurMove[k]||ym,x.day), date=due<today()?due:today();
+  if(done){ billUndo(k); return; } const amt=S.recurAmt[k]!==undefined?S.recurAmt[k]:x.kind==='income'&&recurHint(x,ym)?recurHint(x,ym).amt:x.amount, due=dueDate(S.recurMove[k]||ym,x.day), date=due<today()?due:today();
   const r=recurRecord(x,ym,date,x.kind==='debt'&&debtById(x.debt)?Math.min(amt,Math.max(0,debtBal()[x.debt]||amt)):amt); const oD=JSON.stringify(S.recurDone); R.push(r); S.recurDone[k]='done';
   if(!persist()){ R.pop(); S.recurDone=JSON.parse(oD); return; } rerender(); flash(`${x.kind==='income'?'已收到':'已繳'} ✦ ${x.name} ${money(r.amount)}（點一下可以改金額）`); }
 function ledModal(title,body,foot){ const m=document.createElement('div'); m.className='modal'; m.innerHTML=`<div class="box" style="max-width:460px"><h2 style="margin:0 0 6px;font-size:18px">${title}</h2>${body}<div class="row" style="margin-top:12px">${foot}<span class="spacer"></span><button onclick="this.closest('.modal').remove()">取消</button></div></div>`; document.body.appendChild(m); m.onclick=e=>{ if(e.target===m) m.remove(); }; return m; }
@@ -2554,6 +2566,7 @@ function ledEdit(i){ const c=LEDC[i]; if(!c||!c.meta) return; const M=c.M, [sec,
     const rs=m.querySelector('#leRs'); if(rs) rs.onclick=()=>{ delete S.otEst[M]; persist(); m.remove(); rerender(); flash('已恢復估算'); };
     m.querySelector('#leOk').onclick=()=>{ const v=Number($('#leA').value); if(!(v>=0)){ alert('要填數字'); return; } S.otEst[M]=Math.round(v); persist(); m.remove(); rerender(); flash(`${ymShort(M)}加班費改成 ${money(v)} ✦`); }; return; }
   if(mm[0].t==='card'){ const id=mm[0].k.slice(3).split('|')[0]; cardPay(id); return; }
+  if(mm[0].t==='ded'){ ledModal(`${esc(name)}・${ymLabel(M)}`,`<div class="small">這個月有「從薪水扣」的項目（勞健保、職福），但沒有找到這個月的「薪水」，所以先當成支出算，數字才不會不見。請到 設定 → 每月固定收支 檢查薪水的開始／結束月份。</div>`,''); return; }
   if(mm.length>1&&mm.every(x=>x.t==='rec')){ /* 同一格有好幾期（例如上個月延後過來的＋這個月的） */
     mm.sort((a,b)=>a.k.split('|')[1].localeCompare(b.k.split('|')[1]));
     const rows=mm.map((x,j)=>{ const [id,ym]=x.k.split('|'), r=recById(id); if(!r) return ''; const done=S.recurDone[x.k]==='done', inc=r.kind==='income', mv=S.recurMove[x.k];
@@ -2776,7 +2789,7 @@ function loadXLSX(){ if(window.XLSX) return Promise.resolve(window.XLSX); if(XLS
 const TPL={
   帳戶:[['名稱','類型','目前餘額'],['測試銀行','銀行','52000'],['現金','現金','3000']],
   負債:[['名稱','種類','總額','已還','每月','到期日','從哪個帳戶繳'],['測試貸款','貸款','600000','120000','12000','2030/5/27','測試銀行'],['王小明','借人','50000','10000','','',''],['李小華','借出','3000','0','','','']],
-  固定收支:[['項目','類型','金額','每月幾號','開始','結束','帳戶','連到哪筆負債','每幾個月'],['薪水','收入','45000','10','115.11','','測試銀行',''],['房租','支出','8000','5','115.11','','測試銀行',''],['測試貸款','還負債','12000','10','115.11','119.5','測試銀行','測試貸款']],
+  固定收支:[['項目','類型','金額','每月幾號','開始','結束','帳戶','連到哪筆負債','每幾個月'],['薪水','收入','45000','10','115.11','','測試銀行',''],['房租','支出','8000','5','115.11','','測試銀行',''],['勞健保/職福','從薪水扣','2000','10','115.11','','',''],['測試貸款','還負債','12000','10','115.11','119.5','測試銀行','測試貸款']],
   加班:[['日期','類型','申報時數','核准時數','備註'],['115.11.2','平日','2','',''],['2026/11/4','平日','1','0.5','有問題 -0.5'],['115.11.21','休息日','8','',''],['115.11.12','事假','4','','']],
   月薪:[['從哪天開始','月薪'],['115.9.1','30000'],['115.11.1','32000']],
   加給:[['名稱','多久','金額','從哪個月起'],['證書加給','每月','3000','115.9'],['節金','每4個月','8000','115.9'],['節金','每4個月','9000','116.1']],
@@ -2833,9 +2846,9 @@ function buildPlan(X,wb){
     if(k[0]==='loan') plan.debts.push({id:newId(),name:name.slice(0,20),kind:'loan',sub:k[1],init:rem,orig:Math.round(tot),monthly:Number.isNaN(mon)?0:Math.round(mon),dueDay:end?+end.slice(8,10):0,payAcct:pa||'',created:today(),end});
     else plan.debts.push({id:newId(),name:name.slice(0,20),kind:'person',init:k[1]*rem,orig:Math.round(tot),monthly:0,dueDay:0,payAcct:'',created:today(),end:''}); });
   const debtId=n=>{ const s=String(n??'').trim().toLowerCase(); if(!s) return ''; const d=S.debts.find(x=>x.name.toLowerCase()===s)||plan.debts.find(x=>x.name.toLowerCase()===s); return d?d.id:null; };
-  const RK={收入:'income',支出:'expense',還負債:'debt',還款:'debt'};
+  const RK={收入:'income',支出:'expense',還負債:'debt',還款:'debt',從薪水扣:'deduct',扣薪:'deduct',薪資扣除:'deduct',薪資扣款:'deduct',薪水扣:'deduct'};
   rowsOf(X,wb,'固定收支').forEach(r=>{ const name=String(r.get('項目')).trim(), kind=RK[String(r.get('類型')).trim()], amt=numOf(r.get('金額')), day=dayOk(numOf(r.get('每月幾號'))), evN=numOf(r.get('每幾個月')), every=[1,2,3,4,6,12].includes(evN)?evN:1, start=parseYM(r.get('開始')), endS=String(r.get('結束')).trim(), end=endS?parseYM(r.get('結束')):'';
-    if(!name) return skip('固定收支',r.n,'沒有項目名稱'); if(!kind) return skip('固定收支',r.n,'「類型」要寫：收入、支出、還負債');
+    if(!name) return skip('固定收支',r.n,'沒有項目名稱'); if(!kind) return skip('固定收支',r.n,'「類型」要寫：收入、支出、還負債、從薪水扣');
     if(Number.isNaN(amt)||Math.abs(amt)<=0) return skip('固定收支',r.n,'金額要是數字'); if(!day) return skip('固定收支',r.n,'「每月幾號」要是 1～31');
     if(start==='AMBIG'||end==='AMBIG') return skip('固定收支',r.n,'月份寫成數字 115.1，Excel 會把 115.10 變成 115.1，分不出是 1 月還是 10 月。請在格子前面加一個單引號，寫成 \'115.10，或寫 2026/10');
     if(!start) return skip('固定收支',r.n,'「開始」看不懂，請寫 115.11 或 2026/11'); if(endS&&!end) return skip('固定收支',r.n,'「結束」看不懂');
