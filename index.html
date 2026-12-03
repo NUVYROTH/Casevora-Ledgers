@@ -465,6 +465,7 @@ table.ledger td.part{font-style:normal}
 .prdot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .prk .kpi .v{padding-right:0}.prk .kpi .t{min-height:44px}
 table.ledger td .lnote{font-size:11px;font-weight:700;font-style:normal;color:#b07800;line-height:1.2;white-space:nowrap}
+@font-face{font-family:"AllSetoPrev";src:url("fonts/allseto-preview.woff2") format("woff2");font-display:swap}
 </style>
 </head>
 <body>
@@ -558,17 +559,18 @@ const FONTS={
   round:{n:'粉圓體',ic:'🍡',d:'圓圓可愛',css:'"Huninn","jf-openhuninn","Noto Sans TC",sans-serif',gf:'Huninn',w:400},
   kai:{n:'霞鶩文楷',ic:'🖌️',d:'手寫書法感',css:'"LXGW WenKai TC","DFKai-SB","BiauKai","標楷體","Noto Sans TC",serif',gf:'LXGW+WenKai+TC:wght@400;700',w:400},
   iansui:{n:'芫荽手寫',ic:'✏️',d:'活潑筆記風',css:'"Iansui","Noto Sans TC",sans-serif',gf:'Iansui',w:400},
-  serif:{n:'思源明體',ic:'📖',d:'典雅沉穩・像書本',css:'"Noto Serif TC","PMingLiU","新細明體","Songti TC",serif',gf:'Noto+Serif+TC:wght@400;700',w:400}};
+  seto:{n:'全瀨體',ic:'🌊',d:'清秀有個性・不一樣的字',css:'"AllSeto","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif',pcss:'"AllSetoPrev","Noto Sans TC",sans-serif',local:'fonts/allseto.css',w:400}};
 const THEME_PET=Object.fromEntries(Object.entries(THEMES).map(([k,T])=>[k,T.pet]));
 function petImg(k){ return `<img src="${PET_IMG[k]||PET_IMG.ocean}" alt="${esc((THEMES[k]||THEMES.ocean).pet)}">`; }
 function fontPreviewLink(){ if(document.getElementById('gf-preview')) return; const fams=[...new Set(Object.values(FONTS).filter(F=>F.gf).map(F=>F.gf.split(':')[0]))].map(f=>'family='+f+(f==='Noto+Sans+TC'?':wght@400;700':'')).join('&'); const l=document.createElement('link'); l.id='gf-preview'; l.rel='stylesheet'; l.href=`https://fonts.googleapis.com/css2?${fams}&text=${encodeURIComponent('記帳幫手123')}&display=swap`; document.head.appendChild(l); }
-function applyLook(){ const L=(typeof S!=='undefined'&&S&&S.look)||{theme:'banana',font:'sans'}, T=THEMES[L.theme]||THEMES.banana, F=FONTS[L.font]||FONTS.sans, st=document.documentElement.style;
+function applyLook(){ const L=(typeof S!=='undefined'&&S&&S.look)||{theme:'banana',font:'sans'}, T=THEMES[L.theme]||THEMES.banana, F=FONTS[L.font==='serif'?'seto':L.font]||FONTS.sans, st=document.documentElement.style;
   document.documentElement.classList.toggle('hdlight',!!T.hdInk);
   [['--hdink',T.hdInk||'#fff'],['--bgdeco',decoSVG(L.theme)],['--bg',T.bg],['--bg-rgb',T.rgb],['--ink',T.ink],['--muted',T.muted],['--line',T.line],['--brand',T.brand],['--brand-d',T.brandD],['--brand-soft',T.soft],['--tint',T.tint],['--hd1',T.hd1],['--hd2',T.hd2],['--shadow',T.sh],['--font',F.css],['--fw',String(F.w||400)]].forEach(([k,v])=>st.setProperty(k,v));
+  if(F.local&&!document.getElementById('lf-'+L.font)){ const l=document.createElement('link'); l.id='lf-'+L.font; l.rel='stylesheet'; l.href=F.local; document.head.appendChild(l); }
   if(F.gf&&!document.getElementById('gf-'+L.font)){ const l=document.createElement('link'); l.id='gf-'+L.font; l.rel='stylesheet'; l.href=`https://fonts.googleapis.com/css2?family=${F.gf}&display=swap`; document.head.appendChild(l); }
   const mc=document.querySelector('meta[name=theme-color]'); if(mc) mc.content=T.brand;
   const src=PET_IMG[L.theme]||PET_IMG.ocean; ['hdMascot','sdMascot'].forEach(id=>{ const el=document.getElementById(id); if(el&&el.dataset.k!==L.theme){ el.innerHTML=`<image href="${src}" x="${id==='hdMascot'?-100:-62}" y="-122" width="184" height="184" preserveAspectRatio="xMidYMid meet"/>`; el.dataset.k=L.theme; } }); document.documentElement.classList.add('lookready'); }
-const OT_KIND={wd:'平日加班',rest:'休息日加班',hol:'國定假日／例假加班',lv_personal:'事假',lv_sick:'病假',lv_men:'生理假',lv_typhoon:'颱風假',lv_injury:'公傷假'};
+const OT_KIND={wd:'平日加班',rest:'休息日加班',hol:'國定假日／例假加班',lv_personal:'事假',lv_sick:'病假',lv_men:'生理假',lv_typhoon:'颱風假',lv_injury:'公傷假',lv_annual:'特休'};
 const EXP=['餐飲','飲料','交通','生活用品','購物','服飾','3C用品','房租','帳單','醫療','娛樂','旅遊','教育','寵物','禮物','育兒','其他'];
 const INC=['薪資','兼職','其他收入'];
 const DEF_ICON={餐飲:'🍙',交通:'🚌',生活用品:'🧻',房租:'🏠',娛樂:'🎮',醫療:'💊',帳單:'🧾',其他:'🧸',薪資:'💰',兼職:'🐥',其他收入:'🎁',飲料:'🧋',購物:'🛍️',服飾:'👕','3C用品':'📱',旅遊:'✈️',教育:'🎓',寵物:'🐾',禮物:'🎁',育兒:'🍼'};
@@ -625,7 +627,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   s.lastBackup=/^\d{4}-\d{2}-\d{2}$/.test(String(s.lastBackup||''))?s.lastBackup:'';
   { const ob=isObj(s.budget)?s.budget:{}, cats={}; if(isObj(ob.cats)) Object.entries(ob.cats).forEach(([c,v])=>{ if(EXP.includes(c)&&Number(v)>0) cats[c]=Math.round(Number(v)); });
     s.budget={living:Number(ob.living)>0?Math.round(Number(ob.living)):0,cats}; }
-  s.look={theme:isObj(s.look)&&THEMES[s.look.theme]?s.look.theme:'banana',font:isObj(s.look)&&FONTS[s.look.font]?s.look.font:'sans'};
+  s.look={theme:isObj(s.look)&&THEMES[s.look.theme]?s.look.theme:'banana',font:isObj(s.look)&&FONTS[s.look.font==='serif'?'seto':s.look.font]?(s.look.font==='serif'?'seto':s.look.font):'sans'};
   s.plans=(Array.isArray(s.plans)?s.plans:[]).filter(x=>x&&/^[\w-]{1,40}$/.test(String(x.id))&&/^\d{4}-\d{2}-\d{2}$/.test(String(x.start))).map(x=>({id:String(x.id),name:String(x.name||'我的計畫').slice(0,20),start:String(x.start),days:Math.max(1,Math.min(62,Math.round(Number(x.days)||7))),base:Math.round(Number(x.base)||0),
     items:(Array.isArray(x.items)?x.items:[]).slice(0,20).map(i=>({n:String(i&&i.n||'').slice(0,20),e:String(i&&i.e||'').slice(0,40),v:Math.round(Number(i&&i.v)||0)}))})).slice(-10);
   { const ra={}; if(isObj(s.recurAmt)) Object.entries(s.recurAmt).forEach(([k,v])=>{ if(KEYRE.test(k)&&Number(v)>0) ra[k]=Math.round(Number(v)*100)/100; }); s.recurAmt=ra;
@@ -1833,7 +1835,7 @@ function renderOT(){ page='ot'; nav(); const M=OTM, cur=today().slice(0,7), days
     <div class="card"><h2>🌂 請假（${ymLabel(M)}）</h2>
      ${lvs.length?lvs.map(d=>`<div class="bs"><span>${fmtMD(d.date)} ${OT_KIND[d.kind]}${d.note?` <span class="small muted">${esc(d.note)}</span>`:''}</span><span>${d.hrs} 小時 <a href="#" onclick="otEdit('${d.id}');return false" class="small">修改</a></span></div>`).join(''):'<div class="small muted">這個月沒有請假紀錄。用上面「新增一天」，類型選事假／病假／生理假／颱風假／公傷假；以 0.5 小時為單位，請 2 小時就填 2。</div>'}
      ${lvs.length?`<div class="bs sum"><span>這個月請假扣薪預估<div class="small muted" style="font-weight:400">會從 ${ymShort(ymAdd(M,1))}10 號的薪水扣</div></span><b style="color:var(--bad)">-${money(lvPayCut(M))}</b></div>`:''}
-     <div class="small muted" style="margin-top:8px">扣薪水照政府規定：事假、颱風假全扣；病假、生理假扣一半；公傷假不扣。</div>
+     <div class="small muted" style="margin-top:8px">扣薪水照政府規定：事假、颱風假全扣；病假、生理假扣一半；公傷假、特休不扣。</div>
      ${lvs.some(d=>d.kind==='lv_sick'||d.kind==='lv_injury')?`<div class="notice small">📎 這個月有病假／公傷假：記得交<b>收據或醫生證明（宜休養）</b>，公傷假要附診斷證明。</div>`:''}
      <div class="small muted" style="margin-top:4px">${yr} 年累計：${Object.keys(lvYear).length?Object.entries(lvYear).map(([k,v])=>`${OT_KIND[k]} ${v} 小時`).join('、'):'沒有'}。之後節金／獎金按請假比例扣時，可以用這個數字對。</div></div>
    </div><div class="col">
@@ -1887,7 +1889,7 @@ function otDelBase(i){ const b=S.ot.bases[i]; if(!b||!confirm(`確定刪除「${
 
 /* ---------- 節金＋加給預估、請假扣薪 ---------- */
 /* 節金／加給：依請假時數扣（事假、病假、颱風假全算，生理假算一半）；薪水：依政府規定（事假、颱風假全扣，病假、生理假扣一半） */
-const LV_W={lv_personal:1,lv_sick:1,lv_typhoon:1,lv_men:0.5,lv_injury:0}, LV_PAY={lv_personal:1,lv_sick:0.5,lv_men:0.5,lv_typhoon:1,lv_injury:0};
+const LV_W={lv_personal:1,lv_sick:1,lv_typhoon:1,lv_men:0.5,lv_injury:0,lv_annual:0}, LV_PAY={lv_personal:1,lv_sick:0.5,lv_men:0.5,lv_typhoon:1,lv_injury:0,lv_annual:0};
 function lvW(prefix){ return S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(prefix)).reduce((a,d)=>a+d.hrs*(LV_W[d.kind]??1),0); }
 function lvPayCut(ym){ return Math.round(S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(ym)).reduce((a,d)=>a+d.hrs*(LV_PAY[d.kind]??1)*otBase(d.date)/240,0)); }
 function lvHours(ym){ const o={}; S.ot.days.filter(d=>isLeave(d.kind)&&d.date.startsWith(ym)).forEach(d=>o[d.kind]=(o[d.kind]||0)+d.hrs); return o; }
@@ -1921,7 +1923,7 @@ function bonusCard(M){ const c=bonusCalc(M), set=S.ot.allow.length>0;
         <button onclick="bonusFromSave()">儲存</button></div>
       <ul class="small muted" style="padding-left:18px;margin:8px 0 0"><li>每 4 個月一期：1～4 月在 5/20 發、5～8 月在 9/20、9～12 月在隔年 1/20。</li>
         <li>金額中途改了（例：節金從 11 月起變多）就再新增一筆「從 11 月起」，會按月份比例算。</li>
-        <li>扣法：每個月的份額 ÷ 30 ÷ 8 × 當月請假時數。事假、病假、颱風假全算，生理假算一半，公傷假不算。</li>
+        <li>扣法：每個月的份額 ÷ 30 ÷ 8 × 當月請假時數。事假、病假、颱風假全算，生理假算一半，公傷假、特休不算。</li>
         <li>這是照你說明的公司算法估算，實際以薪資條為準。</li></ul></details></div>`; }
 function allowAdd(){ const name=$('#alName').value.trim().slice(0,20), per=$('#alPer').value, amt=Number($('#alAmt').value), from=$('#alFrom').value;
   if(!name){ alert('請填名稱'); return; } if(!(amt>=0)||$('#alAmt').value.trim()===''){ alert('請填金額（停發就填 0）'); return; } if(!/^\d{4}-\d{2}$/.test(from)){ alert('請選從哪個月起'); return; }
@@ -2015,7 +2017,7 @@ const GUIDES={
   gStep(4,'月底對薪資條',gR(`${gK('我算的','$3,000','var(--info)')}${gK('薪資條上','$2,900','var(--ok)')}`)+gR(`${gK('差額','-$100','var(--bad)')}<span class="gx-s" style="color:var(--bad)">公司少給你 $100</span>`),
    `<p><b>10 月加班 → 10 月薪資條</b>：在「📄 薪資條」10 月那張的備註寫加班費（例：5111），切到這頁的 10 月就會自動帶入（寫在 11 月那張也可以）；也可以直接在「對薪資條」填。</p><p><b>差額＝公司給的 − 我算的</b>：</p><ul><li><b>負的</b>：公司少給你，可以拿去問人資</li><li><b>0</b>：沒算錯</li><li><b>正的</b>：公司多給</li></ul>`),
   gStep(5,'請假會自動扣薪水',gC(gR(`<span>11/27 事假</span><b style="margin-left:auto">8 小時</b>`)+gR(`<span>這個月請假扣薪預估</span><b style="margin-left:auto;color:var(--bad)">-$1,663</b>`)),
-   `<p>照政府規定算（時薪 × 請假時數）：</p><ul><li><b>事假、颱風假</b>：全扣</li><li><b>病假、生理假</b>：扣一半</li><li><b>公傷假</b>：不扣</li></ul><p>可以只請幾小時，例如打「事假2H」。這個月請的假，會從<b>下個月 10 號</b>的薪水扣；首頁薪水提醒的金額會自動扣好。</p><p>📎 病假記得交收據或醫生證明（宜休養），公傷假要附診斷證明。</p>`),
+   `<p>照政府規定算（時薪 × 請假時數）：</p><ul><li><b>事假、颱風假</b>：全扣</li><li><b>病假、生理假</b>：扣一半</li><li><b>公傷假、特休</b>：不扣（特休是有薪的假，只記錄）</li></ul><p>可以只請幾小時，例如打「事假2H」。這個月請的假，會從<b>下個月 10 號</b>的薪水扣；首頁薪水提醒的金額會自動扣好。</p><p>📎 病假記得交收據或醫生證明（宜休養），公傷假要附診斷證明。</p>`),
   gStep(6,'節金＋加給預估',gC(gR(`<span>畢業證書</span><b style="margin-left:auto">$8,000</b>`)+gR(`<span>節金</span><b style="margin-left:auto">$9,000</b>`)+gR(`<span>預估實拿</span><b style="margin-left:auto">$25,000</b>`),'🎁 節金＋加給預估'),
    `<p>每 4 個月一期（5/20、9/20、1/20 發）。在「設定加給」填每一項的金額和從哪個月起；<b>金額中途改了就再新增一筆</b>，會按月份比例算。</p><p>請假要不要扣加給，由你選：選「<b>不扣</b>」，請假只記錄、不影響加給；選「<b>依請假比例扣</b>」並設定從哪一次發放開始，那期起會照請假時數扣（生理假算一半，公傷假不扣）。</p>`)]},
  accounts:{t:'帳戶使用說明',steps:()=>[
@@ -2087,7 +2089,7 @@ const GUIDES={
    `<p>對象清單：記帳時在最後加名字（例：還錢2000 A同事）會記到這個人。</p><p>常用詞：你改過分類，小帳會記住；記錯了在這裡刪掉。</p>`)]},
  settings:{t:'設定使用說明',steps:()=>[
   gStep(1,'換色調、換字體',gR(`<span class="lookbtn on" style="padding:4px 8px;font-size:11px"><span class="sw"><i style="background:#7fd6ec"></i><i style="background:#1e94c2"></i><i style="background:#16769b"></i></span>海洋藍</span><span class="lookbtn" style="padding:4px 8px;font-size:11px"><span class="sw"><i style="background:#ffc0cb"></i><i style="background:#e0607a"></i><i style="background:#bd4560"></i></span>櫻花粉</span>${gN(1)}`)+gR(`<span class="lookbtn" style="padding:4px 8px;font-size:11px">預設黑體</span><span class="lookbtn" style="padding:4px 8px;font-size:11px">圓體</span><span class="lookbtn" style="padding:4px 8px;font-size:11px">文楷</span>${gN(2)}`),
-   `<p>「🎨 外觀」裡有 6 種色調${gN(1)}，每種都有自己的小吉祥物和背景小圖案：海洋藍・小鯨魚、櫻花粉・小六角恐龍、森林綠・守宮、奶黃黃・球蟒、夜空紫・小貓頭鷹、奶茶棕・小水獺。</p><p>字體有 6 種${gN(2)}：思源黑體（現代乾淨，最推薦）、粗黑體（粗粗醒目）、粉圓體（圓圓可愛）、霞鶩文楷（手寫書法感）、芫荽手寫（活潑筆記風）、思源明體（典雅像書本）。點一下就換，會記住你的選擇。</p><p><b>分類圖示</b>（設定頁「🎀 分類圖示」、記帳修改時的圖示）：有 381 個可愛圖示，分成吃的、喝的、交通、購物、居家、娛樂、動物、節日心情…等 15 類，上面點分類就能切換。</p>`),
+   `<p>「🎨 外觀」裡有 6 種色調${gN(1)}，每種都有自己的小吉祥物和背景小圖案：海洋藍・小鯨魚、櫻花粉・小六角恐龍、森林綠・守宮、奶黃黃・球蟒、夜空紫・小貓頭鷹、奶茶棕・小水獺。</p><p>字體有 6 種${gN(2)}：思源黑體（現代乾淨，最推薦）、粗黑體（粗粗醒目）、粉圓體（圓圓可愛）、霞鶩文楷（手寫書法感）、芫荽手寫（活潑筆記風）、全瀨體（清秀有個性）。點一下就換，會記住你的選擇。</p><p><b>分類圖示</b>（設定頁「🎀 分類圖示」、記帳修改時的圖示）：有 381 個可愛圖示，分成吃的、喝的、交通、購物、居家、娛樂、動物、節日心情…等 15 類，上面點分類就能切換。</p>`),
   gStep(2,'匯入（Excel 或備份檔）',gR(`${gB('下載範本',{n:1})}${gB('選擇檔案匯入',{pr:1,hl:1,n:2})}`)+gC(gR(`<b>📥 匯入預覽</b>`)+gR(`<span class="gx-s">將新增 74 項</span>${gB('確定匯入',{pr:1})}`)),
    `<p>先「下載範本」${gN(1)}，照欄位把資料貼進去；<b>自己做的表直接匯入讀不懂</b>。</p><p>選檔案${gN(2)}後會先預覽，再選：</p><ul><li><b>加進去（不覆蓋）</b>：只加新的，重複的跳過。</li><li><b>清空後匯入（覆蓋）</b>：把帳、帳戶、負債、加班等換成檔案內容；薪資條、常用語會保留。想保險可以勾「先下載備份」。</li></ul><p>選<b>備份檔（.json）</b>會整個換成備份的內容，換手機、換電腦用這個。</p><p><b>範本的頁籤</b>：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、節金（加給遇請假怎麼扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號是提示，改不改都可以。<br><b>節金頁籤</b>現在叫「加給扣款」，是設定加給遇到請假要不要扣。<br><b>月薪</b>：每次調薪填一列（生效那一天、新月薪），不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。<br><b>加給</b>：每個月固定發的（證書）選「每月」，節金選「每4個月」。</p><p><b>加給要不要依請假扣，由你選</b>：範本的「加給扣款(節金、依請假比例)」頁籤，最左邊第一格填<b>從哪次發放開始扣</b>（例：116.5），不想扣就填<b>「不扣」</b>。軟體裡也能改：「⏱️ 加班」→「🎁 節金＋加給預估」→ 設定加給，選「不扣」或「依請假比例扣」。</p><p><b>請假怎麼填</b>：同一個頁籤，每請一次假填一列——<b>請假日期、假別（事假／病假／生理假／颱風假／公傷假）、請假小時</b>（8 小時＝1 天，0.5 小時為單位）。匯入後會記到「⏱️ 加班」頁，節金和證書加給依時數比例扣。左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。「加班」工作表的事假、病假也一樣會算，同一天同假別同小時不會重複。</p><ul style="display:none"></ul>`),
   gStep(3,'每月固定收支',gC(gR(`<b style="flex:1">房租</b><span class="gx-s">每月 10 號</span><b>-$8,000</b>`)+gR(`${gB('修改')}${gB('刪除',{rd:1})}`),'📅 每月固定收支'),
@@ -2113,12 +2115,12 @@ function openGuide(k){ k=GUIDES[k]?k:(GUIDES[page]?page:'home'); if(page!==k||!$
 /* ---------- 快速記帳：加班／請假、常用語 ---------- */
 function otQuick(raw){ const t=String(raw||'').trim().replace(/\s+/g,'');
   const m=t.match(/^(?:(\d{1,2})[\/.月](\d{1,2})日?)?(?:(平日|休息日|休息|假日|國定假日|例假)(?:加班)?|加班)(\d+(?:\.\d+)?)(h|hr|小時)?$/i)||t.match(/^(?:(\d{1,2})[\/.月](\d{1,2})日?)?加班(平日|休息日|休息|假日|國定假日|例假)(\d+(?:\.\d+)?)(h|hr|小時)?$/i);
-  const l=t.match(/^(?:(\d{1,2})[\/.月](\d{1,2})日?)?(事假|病假|生理假|颱風假|公傷假|公傷病假)(\d+(?:\.\d+)?)(h|hr|小時|天)?$/i);
+  const l=t.match(/^(?:(\d{1,2})[\/.月](\d{1,2})日?)?(事假|病假|生理假|颱風假|公傷假|公傷病假|特休)(\d+(?:\.\d+)?)(h|hr|小時|天)?$/i);
   if(!m&&!l) return false; const g=m||l, y=+today().slice(0,4), date=g[1]?ymd(y,+g[1],+g[2]):today();
   if(!date){ alert('日期看起來不對，請再確認一下。'); return true; }
   let hrs=Number(g[4]); if(l&&/天/.test(g[5]||'')) hrs*=8;
   if(!(hrs>0)||hrs*2!==Math.round(hrs*2)||hrs>24){ alert('時數要以 0.5 小時為單位，例如：平日加班2H、事假4H'); return true; }
-  let kind; if(l) kind={事假:'lv_personal',病假:'lv_sick',生理假:'lv_men',颱風假:'lv_typhoon',公傷假:'lv_injury',公傷病假:'lv_injury'}[g[3]];
+  let kind; if(l) kind={事假:'lv_personal',病假:'lv_sick',生理假:'lv_men',颱風假:'lv_typhoon',公傷假:'lv_injury',公傷病假:'lv_injury',特休:'lv_annual'}[g[3]];
   else if(g[3]) kind={平日:'wd',休息日:'rest',休息:'rest',假日:'hol',國定假日:'hol',例假:'hol'}[g[3]];
   else { const w=new Date(date+'T00:00').getDay(); kind=w===6?'rest':w===0?'hol':'wd'; }
   const o=JSON.stringify(S.ot); S.ot.days.push({id:newId(),date,kind,hrs,appr:null,note:''}); if(!persist()){ S.ot=JSON.parse(o); return true; }
@@ -2803,7 +2805,7 @@ const TPL={
     ['節金','每4個月','9000','116.1','116.1 起節金改成 9,000：同名稱再填一列，新的「從哪個月起」會取代舊的。']],
   節金:[['從哪次發放開始依請假扣（不想扣就填「不扣」）','請假日期','假別','請假小時','說明'],
     ['116.5','115.12.15','事假','4','這一頁是「加給（證書、節金）依請假比例扣款」，可以選擇扣或不扣。左邊第一格：想扣，就填「從哪一次發放開始扣」（116.5＝116 年 5 月發的那次起，在這之前發的不扣）；不想扣，就改填「不扣」。'],
-    ['','115.12.18','病假','8','每請一次假填一列：日期、假別（事假、病假、生理假、颱風假、公傷假）、小時（8 小時＝1 天）。請 1 天，那個月的加給就扣 1/30。選了「不扣」，請假只會記錄，不會影響加給。'],
+    ['','115.12.18','病假','8','每請一次假填一列：日期、假別（事假、病假、生理假、颱風假、公傷假、特休）、小時（8 小時＝1 天）。請 1 天，那個月的加給就扣 1/30。選了「不扣」，請假只會記錄，不會影響加給。'],
     ['','','','','範例是假資料，請換成你自己的。「加班」頁籤填的事假、病假也會一起算，同一天同假別同小時不會重複記。']],
   預算:[['項目','每月金額'],['生活費','5000'],['餐飲','3000']],
   儲蓄目標:[['名稱','目標金額','期限'],['旅遊基金','30000','116.6.30']],
@@ -2812,7 +2814,7 @@ const TPL={
 async function downloadTemplate(){
   let X; try{ X=await loadXLSX(); }catch(e){ alert('需要網路才能產生 Excel 範本，請連上網路再試一次。'); return; }
   const wb=X.utils.book_new();
-  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['小帳匯入範本：照各工作表的欄位填，第一列（標題）不要改。範例都是假資料，請換成你的資料或刪掉。'],['頁籤一覽：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、加給扣款（節金、依請假比例扣款，可選擇不扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號裡的字是提示，改不改都可以，匯入認的是括號前面的名字。'],['月薪：每次調薪填一列（生效那一天、新月薪）。不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。'],['加給：每個月固定發的（證書）選「每月」，三節節金選「每4個月」。金額改了就多填一列新的。'],['日期可寫 115.11.10 或 2026/11/10；月份可寫 115.11 或 2026/11。'],['負債的「種類」：貸款、分期、其他債務、借人（我欠別人）、借出（別人欠我）。'],['固定收支的「類型」：收入、支出、還負債（要填「連到哪筆負債」）。「每幾個月」可填 1、2、3、4、6、12（空白＝每月）；只發一次的，開始和結束填同一個月。'],['帳戶的「類型」：現金、銀行、電子支付、信用卡、其他；信用卡欠款請填負數。'],['加給扣款（節金、依請假比例扣款）：加給要不要依請假扣，由你選。想扣，就在「加給扣款」頁籤最左邊第一格填「從哪次發放開始扣」（例：116.5）；不想扣，就填「不扣」。每請一次假填一列：請假日期、假別（事假、病假、生理假、颱風假、公傷假）、請假小時（8 小時＝1 天）。節金和證書加給會依請假時數比例扣；左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。'],['加班的「類型」：平日、休息日、國定假日（例假也填這個）、事假、病假、生理假、颱風假、公傷假；時數以 0.5 小時為單位，核准時數被扣才填。']]),'說明');
+  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['小帳匯入範本：照各工作表的欄位填，第一列（標題）不要改。範例都是假資料，請換成你的資料或刪掉。'],['頁籤一覽：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、加給扣款（節金、依請假比例扣款，可選擇不扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號裡的字是提示，改不改都可以，匯入認的是括號前面的名字。'],['月薪：每次調薪填一列（生效那一天、新月薪）。不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。'],['加給：每個月固定發的（證書）選「每月」，三節節金選「每4個月」。金額改了就多填一列新的。'],['日期可寫 115.11.10 或 2026/11/10；月份可寫 115.11 或 2026/11。'],['負債的「種類」：貸款、分期、其他債務、借人（我欠別人）、借出（別人欠我）。'],['固定收支的「類型」：收入、支出、還負債（要填「連到哪筆負債」）。「每幾個月」可填 1、2、3、4、6、12（空白＝每月）；只發一次的，開始和結束填同一個月。'],['帳戶的「類型」：現金、銀行、電子支付、信用卡、其他；信用卡欠款請填負數。'],['加給扣款（節金、依請假比例扣款）：加給要不要依請假扣，由你選。想扣，就在「加給扣款」頁籤最左邊第一格填「從哪次發放開始扣」（例：116.5）；不想扣，就填「不扣」。每請一次假填一列：請假日期、假別（事假、病假、生理假、颱風假、公傷假、特休）、請假小時（8 小時＝1 天）。節金和證書加給會依請假時數比例扣；左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。'],['加班的「類型」：平日、休息日、國定假日（例假也填這個）、事假、病假、生理假、颱風假、公傷假、特休；時數以 0.5 小時為單位，核准時數被扣才填。']]),'說明');
   const TAB={帳戶:'帳戶(現金、銀行)',負債:'負債(房貸、貸款、借款)',固定收支:'固定收支(薪水、房租、每月還款)',加班:'加班(加班、請假)',月薪:'月薪(調薪紀錄)',加給:'加給(證書、三節)',節金:'加給扣款(節金、依請假比例)',預算:'預算(每月生活費)',儲蓄目標:'儲蓄目標(想存的錢)',記帳紀錄:'記帳紀錄(平常花費)'};
   Object.entries(TPL).forEach(([n,a])=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),TAB[n]||n));
   X.writeFile(wb,'xiaozhang_import_template.xlsx');
@@ -2877,9 +2879,9 @@ function buildPlan(X,wb){
   rowsOf(X,wb,'儲蓄目標').forEach(r=>{ const name=String(r.get('名稱')).trim().slice(0,20), tg=numOf(r.get('目標金額')), dS=String(r.get('期限')).trim(), dl=dS?parseDateAny(r.get('期限')):'';
     if(!name) return skip('儲蓄目標',r.n,'沒有名稱'); if(!(tg>0)) return skip('儲蓄目標',r.n,'目標金額要大於 0'); if(dS&&!dl) return skip('儲蓄目標',r.n,'期限看不懂');
     if(S.goals.some(g=>g.name===name)) return skip('儲蓄目標',r.n,`「${name}」已經有了`); plan.goals.push({id:newId(),name,target:Math.round(tg),mode:'manual',acct:'',deadline:dl,done:false,doneAt:''}); });
-  const OTK={平日:'wd',平日加班:'wd',休息日:'rest',休息日加班:'rest',休息:'rest',休息加班:'rest',國定假日:'hol',例假:'hol',國定假日加班:'hol',事假:'lv_personal',病假:'lv_sick',生理假:'lv_men',颱風假:'lv_typhoon',公傷假:'lv_injury',公傷病假:'lv_injury'};
+  const OTK={平日:'wd',平日加班:'wd',休息日:'rest',休息日加班:'rest',休息:'rest',休息加班:'rest',國定假日:'hol',例假:'hol',國定假日加班:'hol',事假:'lv_personal',病假:'lv_sick',生理假:'lv_men',颱風假:'lv_typhoon',公傷假:'lv_injury',公傷病假:'lv_injury',特休:'lv_annual',特別休假:'lv_annual',年假:'lv_annual'};
   rowsOf(X,wb,'加班').forEach(r=>{ const date=parseDateAny(r.get('日期')), k=OTK[String(r.get('類型')).trim()], h=numOf(r.get('申報時數')), aS=String(r.get('核准時數')).trim(), a=aS===''?null:numOf(r.get('核准時數'));
-    if(!date) return skip('加班',r.n,'日期看不懂'); if(!k) return skip('加班',r.n,'「類型」要寫：平日、休息日、國定假日、事假、病假、生理假、颱風假、公傷假');
+    if(!date) return skip('加班',r.n,'日期看不懂'); if(!k) return skip('加班',r.n,'「類型」要寫：平日、休息日、國定假日、事假、病假、生理假、颱風假、公傷假、特休');
     if(!(h>0)||h*2!==Math.round(h*2)) return skip('加班',r.n,'申報時數要以 0.5 小時為單位'); if(a!==null&&(!(a>=0)||a>h||a*2!==Math.round(a*2))) return skip('加班',r.n,'核准時數要以 0.5 為單位，而且不能比申報多');
     if(S.ot.days.some(d=>d.date===date&&d.kind===k&&d.hrs===h)) return skip('加班',r.n,`${fmtFull(date)} 這筆已經有了（可能匯入過）`);
     plan.ot.push({id:newId(),date,kind:k,hrs:h,appr:a===h?null:a,note:String(r.get('備註')||'').trim().slice(0,40)}); });
@@ -2891,7 +2893,7 @@ function buildPlan(X,wb){
     const per=/4/.test(pr)?'p':'m'; if(S.ot.allow.some(a=>a.name===name&&a.from===from&&a.amt===Math.round(amt))) return; plan.allow.push({id:newId(),name,per,amt:Math.round(amt),from}); });
   rowsOf(X,wb,'節金').forEach(r=>{ const ds=String(r.get('請假日期')).trim(), ks=String(r.get('假別')).trim(), hs=String(r.get('請假小時')).trim(); if(!ds&&!ks&&!hs) return;
     const date=parseDateAny(r.get('請假日期')), k=OTK[ks], h=numOf(r.get('請假小時'));
-    if(!date) return skip('節金',r.n,'「請假日期」看不懂，請寫 115.12.15 或 2026/12/15'); if(!k||!/^lv_/.test(k)) return skip('節金',r.n,'「假別」要寫：事假、病假、生理假、颱風假、公傷假');
+    if(!date) return skip('節金',r.n,'「請假日期」看不懂，請寫 115.12.15 或 2026/12/15'); if(!k||!/^lv_/.test(k)) return skip('節金',r.n,'「假別」要寫：事假、病假、生理假、颱風假、公傷假、特休');
     if(!(h>0)||h*2!==Math.round(h*2)) return skip('節金',r.n,'「請假小時」要以 0.5 小時為單位（8 小時＝1 天）');
     if(S.ot.days.some(d=>d.date===date&&d.kind===k&&d.hrs===h)||plan.ot.some(d=>d.date===date&&d.kind===k&&d.hrs===h)) return skip('節金',r.n,`${fmtFull(date)} ${ks} 這筆已經有了（可能匯入過，或「加班」工作表已經填過）`);
     plan.ot.push({id:newId(),date,kind:k,hrs:h,appr:null,note:'節金表匯入'}); });
@@ -2969,7 +2971,7 @@ function renderSettings(){
    <div class="card"><h2>🎨 外觀：色調與字體</h2>
      <div class="small muted" style="margin-bottom:8px">點一下就換，馬上看得到效果。</div>
      <label class="f">色調（每種都有自己的小吉祥物）</label><div class="looks">${Object.entries(THEMES).map(([k,T])=>`<button class="lookbtn theme ${S.look.theme===k?'on':''}" onclick="setLook('theme','${k}')" aria-pressed="${S.look.theme===k}"><span class="pet" style="background:${T.tint}">${petImg(k)}</span><b style="color:${T.brandD}">${T.n}</b><span class="pettag" style="background:${T.soft};color:${T.brandD}">${T.pet}</span><span class="sw">${T.sw.map(c=>`<i style="background:${c}"></i>`).join('')}</span><span class="small muted">🐾 ${T.tag}</span></button>`).join('')}</div>
-     <label class="f" style="margin-top:10px">字體</label><div class="looks">${Object.entries(FONTS).map(([k,F])=>`<button class="lookbtn font ${S.look.font===k?'on':''}" onclick="setLook('font','${k}')" aria-pressed="${S.look.font===k}"><span class="fic">${F.ic}</span><b class="fsample" style="font-family:${F.css.replace(/"/g,"'")};font-weight:${F.w||400}">記帳幫手 123</b><b>${F.n}</b><span class="small muted">${F.d}</span></button>`).join('')}</div>
+     <label class="f" style="margin-top:10px">字體</label><div class="looks">${Object.entries(FONTS).map(([k,F])=>`<button class="lookbtn font ${S.look.font===k?'on':''}" onclick="setLook('font','${k}')" aria-pressed="${S.look.font===k}"><span class="fic">${F.ic}</span><b class="fsample" style="font-family:${(F.pcss||F.css).replace(/"/g,"'")};font-weight:${F.w||400}">記帳幫手 123</b><b>${F.n}</b><span class="small muted">${F.d}</span></button>`).join('')}</div>
      <div class="small muted" style="margin-top:8px">字體第一次選的時候會從 Google Fonts 下載字型（要網路）；沒有網路時會先用電腦內建的字體代替。只會下載字型，不會傳出你的資料。</div></div>
    <div class="card"><h2>🖼️ 背景圖</h2>
      <div class="row"><button onclick="$('#bgFile').click()">上傳圖片</button><input type="file" id="bgFile" accept="image/*" hidden onchange="uploadBg(this)">
