@@ -21,3 +21,9 @@
 - 來源：https://github.com/max32002/maruko-gothic（max32002，Zen Maru Gothic 的補字計畫，補了約 3 萬多個繁體中文字），授權：**SIL Open Font License 1.1**（授權全文在 `OFL-maruko-gothic.txt`）。
 - 取代了原本的「粗黑體」。轉成 woff2，並只保留繁體中文常用字（Big5）、英數、標點。
 - `maruko-preview.woff2`：預覽卡片用（約 10KB）；`maruko-1.woff2`：常用字加本站用字（約 2.2MB）；`maruko-2.woff2`：罕用字（約 3.2MB，輸入罕見字才會載入）；`maruko.css` 用 unicode-range 分流。選了這個字體才會載入。
+
+## 朱雀仿宋（Zhuque Fangsong, technical preview 0.212）
+
+- 作者：TrionesType／JadeFoci，授權：**SIL Open Font License 1.1**（字型檔內有寫）。取代了原本的「粉圓體」。
+- `zhuque-preview.woff2`：預覽卡片用（約 7KB）；`zhuque-1.woff2`：常用字加本站用字（約 2.3MB）；`zhuque-2.woff2`：次常用字（約 1.1MB，畫面出現這些字才載入）；`zhuque.css` 用 unicode-range 分流。選了這個字體才會載入。
+- 字型沒有的字（例如「暱」），會自動用思源黑體補。
