@@ -6,4 +6,12 @@
 - `allseto-1.woff2`：常用字加本站用到的字（約 2.5MB）；`allseto-2.woff2`：罕用字（約 3.4MB，輸入罕見字才會載入）。`allseto.css` 用 unicode-range 讓瀏覽器只下載畫面上用得到的那一份。
 - 只有選了「全瀨體」才會載入 `allseto.css`。
 
-授權：字型檔本身沒有附授權文字，請以字型來源網站（cjkFonts）公告的授權條款為準，再決定是否繼續公開放在這個 repo。
+授權：全瀨體字型檔本身沒有附授權文字，請以字型來源網站（cjkFonts）公告的授權條款為準，再決定是否繼續公開放在這個 repo。
+
+## 隨峰體（The Peak Font Beta V0.102）
+
+- 作者：阿坤（cjkFonts，https://cjkfonts.io），授權：**SIL Open Font License 1.1**（字型檔內有寫）。
+- `thepeak-preview.woff2`：「設定 → 字體」預覽用（約 10KB）。
+- `thepeak-1.woff2`：本站畫面用到的字、英數、標點（約 0.6MB），預設字體，開頁就會載入。
+- `thepeak-2.woff2`：其他常用字（約 3MB），記帳項目等畫面上出現這些字才會載入。`thepeak.css` 用 unicode-range 分流。
+- 字型沒有的字，會自動用思源黑體補。
