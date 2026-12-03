@@ -1614,7 +1614,11 @@ function withAmt(x,M){ const v=S.recurAmt[x.id+'|'+M]; return v!==undefined?Obje
 function livBudget(M){ const v=S.livMonth[M]; return v!==undefined?v:S.budget.living; }
 function ymDiff(a,b){ const [y1,m1]=a.split('-').map(Number),[y2,m2]=b.split('-').map(Number); return (y2-y1)*12+(m2-m1); }
 function recurOn(x,M){ return x.start<=M&&(!x.end||M<=x.end)&&ymDiff(x.start,M)%(x.every||1)===0; }
-function freqTxt(x){ return x.end&&x.end===x.start?'單次':x.every>1?`每 ${x.every} 個月`:'每月'; }
+function freqTxt(x){ return x.end&&x.end===x.start?'單次':x.every===12?`每年 ${+x.start.slice(5)} 月`:x.every>1?`每 ${x.every} 個月`:'每月'; }
+/* 每年幾月繳：算出「下一次」是哪一年（編輯時月份沒改就維持原本） */
+function yearlyStart(mo,prev){ if(prev&&+prev.slice(5)===mo) return prev; const cur=today().slice(0,7), y=+cur.slice(0,4), m=+cur.slice(5); return `${mo>=m?y:y+1}-${p2(mo)}`; }
+const MON_OPT=sel=>[...Array(12)].map((_,i)=>`<option value="${i+1}" ${sel===i+1?'selected':''}>${i+1} 月</option>`).join('');
+function recEvery(pre){ const y=$('#'+pre+'Every').value==='12'; $('#'+pre+'YW').style.display=y?'':'none'; $('#'+pre+'StartW').style.display=y?'none':''; }
 function ymAdd(ym,n){let [y,m]=ym.split('-').map(Number);m+=n;while(m>12){m-=12;y++;}while(m<1){m+=12;y--;}return `${y}-${p2(m)}`;}
 function dueDate(ym,day){const [y,m]=ym.split('-').map(Number);return `${ym}-${p2(Math.min(day,new Date(y,m,0).getDate()))}`;}
 /* 到期（日期 ≤ 今天）但還沒按「記好」或「略過」的項目，含之前沒處理的月份 */
@@ -1670,9 +1674,10 @@ function recurFormHTML(pre,x){ x=x||{kind:'expense',day:10,start:today().slice(0
     <div id="${pre}DebtW" style="${x.kind==='debt'?'':'display:none'}"><label class="f">連到哪筆負債</label><select id="${pre}Debt">${debtOpts||'<option value="">（請先到「負債」新增）</option>'}</select></div>
     <div><label class="f">金額</label><input type="number" id="${pre}Amt" inputmode="decimal" value="${x.amount||''}"></div>
     <div><label class="f">幾號</label><input type="number" id="${pre}Day" inputmode="numeric" value="${x.day||''}"></div>
-    <div><label class="f">多久一次</label><select id="${pre}Every">${[[1,'每月'],[2,'每 2 個月'],[3,'每 3 個月'],[4,'每 4 個月'],[6,'每半年'],[12,'每年']].map(([v,n])=>`<option value="${v}" ${(x.every||1)===v?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div><label class="f">多久一次</label><select id="${pre}Every" onchange="recEvery('${pre}')">${[[1,'每月'],[2,'每 2 個月'],[3,'每 3 個月'],[4,'每 4 個月'],[6,'每半年'],[12,'每年']].map(([v,n])=>`<option value="${v}" ${(x.every||1)===v?'selected':''}>${n}</option>`).join('')}</select></div>
     <div><label class="f">帳戶</label><select id="${pre}Acct">${acctOpts(x.acct&&acctById(x.acct)?x.acct:'cash')}</select></div>
-    <div><label class="f">從哪個月開始</label><input type="month" id="${pre}Start" value="${x.start||''}"></div>
+    <div id="${pre}YW" style="${(x.every||1)===12?'':'display:none'}"><label class="f">每年幾月繳</label><select id="${pre}YMo" data-prev="${x.start||''}">${MON_OPT(x.start?+x.start.slice(5):+today().slice(5,7))}</select><div class="small muted" style="margin-top:2px">例：牌照稅 4 月、燃料費 11 月、保險 6 月</div></div>
+    <div id="${pre}StartW" style="${(x.every||1)===12?'display:none':''}"><label class="f">從哪個月開始</label><input type="month" id="${pre}Start" value="${x.start||''}"></div>
     <div><label class="f">到哪個月結束（選填）</label><input type="month" id="${pre}End" value="${x.end||''}"></div></div>`;
 }
 /* 改成「從薪水扣」：這個月起已經記成支出的那幾筆要拿掉，不然會扣兩次 */
@@ -1681,7 +1686,9 @@ function dedConvert(x){ const cur=today().slice(0,7), recs=R.filter(r=>!r.delete
   recs.forEach(r=>{ r.deleted=true; r.deletedAt=today(); const ms=mainSalary(r.recurMonth), sr=ms&&R.find(y=>!y.deleted&&y.recur===ms.id&&y.recurMonth===r.recurMonth); if(sr) sr.amount=Math.max(0,Math.round((sr.amount-r.amount)*100)/100); }); ['recurDone','recurMove'].forEach(f=>Object.keys(S[f]).forEach(k=>{ const [i,m]=k.split('|'); if(i===x.id&&m>=cur) delete S[f][k]; })); return true; }
 function dedAfter(){ const cur=today().slice(0,7); S.simSnap=(S.simSnap||[]).filter(y=>!(y.auto&&y.date.slice(0,7)===cur)); }
 function readRecurForm(pre){
-  const g=k=>$('#'+pre+k).value.trim(), name=g('Name'), kind=g('Kind'), amt=parseInit(g('Amt')), day=dayOk(g('Day')), start=g('Start'), end=g('End'), debt=kind==='debt'?g('Debt'):'';
+  const g=k=>$('#'+pre+k).value.trim(), name=g('Name'), kind=g('Kind'), amt=parseInit(g('Amt')), day=dayOk(g('Day')), end=g('End'), debt=kind==='debt'?g('Debt'):'';
+  let start=g('Start');
+  if(g('Every')==='12'){ const ym=$('#'+pre+'YMo'); start=yearlyStart(+ym.value,ym.dataset.prev||''); }
   if(!name){alert('請填寫項目');return null;} if(Number.isNaN(amt)||!(amt>0)){alert('金額要是大於 0 的數字');return null;}
   if(!day){alert('「每月幾號」要是 1 到 31');return null;} if(!/^\d{4}-\d{2}$/.test(start)){alert('請選擇從哪個月開始');return null;}
   if(end&&end<start){alert('結束月份不能早於開始月份');return null;} if(kind==='debt'&&!debtById(debt)){alert('請選擇要連到哪一筆負債');return null;}
@@ -2134,7 +2141,7 @@ const GUIDES={
   gStep(2,'匯入（Excel 或備份檔）',gR(`${gB('下載範本',{n:1})}${gB('選擇檔案匯入',{pr:1,hl:1,n:2})}`)+gC(gR(`<b>📥 匯入預覽</b>`)+gR(`<span class="gx-s">將新增 74 項</span>${gB('確定匯入',{pr:1})}`)),
    `<p>先「下載範本」${gN(1)}，照欄位把資料貼進去；<b>自己做的表直接匯入讀不懂</b>。</p><p>選檔案${gN(2)}後會先預覽，再選：</p><ul><li><b>加進去（不覆蓋）</b>：只加新的，重複的跳過。</li><li><b>清空後匯入（覆蓋）</b>：把帳、帳戶、負債、加班等換成檔案內容；薪資條、常用語會保留。想保險可以勾「先下載備份」。</li></ul><p>選<b>備份檔（.json）</b>會整個換成備份的內容，換手機、換電腦用這個。</p><p><b>範本的頁籤</b>：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、節金（加給遇請假怎麼扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號是提示，改不改都可以。<br><b>節金頁籤</b>現在叫「加給扣款」，是設定加給遇到請假要不要扣。<br><b>月薪</b>：每次調薪填一列（生效那一天、新月薪），不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。<br><b>加給</b>：每個月固定發的（證書）選「每月」，節金選「每4個月」。</p><p><b>加給要不要依請假扣，由你選</b>：範本的「加給扣款(節金、依請假比例)」頁籤，最左邊第一格填<b>從哪次發放開始扣</b>（例：116.5），不想扣就填<b>「不扣」</b>。軟體裡也能改：「⏱️ 加班與請假」→「🎁 節金＋加給預估」→ 設定加給，選「不扣」或「依請假比例扣」。</p><p><b>請假怎麼填</b>：同一個頁籤，每請一次假填一列——<b>請假日期、假別（事假／病假／生理假／颱風假／公傷假）、請假小時</b>（8 小時＝1 天，0.5 小時為單位）。匯入後會記到「⏱️ 加班與請假」頁，節金和證書加給依時數比例扣。左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。「加班」工作表的事假、病假也一樣會算，同一天同假別同小時不會重複。</p><ul style="display:none"></ul>`),
   gStep(3,'每月固定收支',gC(gR(`<b style="flex:1">房租</b><span class="gx-s">每月 10 號</span><b>-$8,000</b>`)+gR(`${gB('修改')}${gB('刪除',{rd:1})}`),'📅 每月固定收支'),
-   `<p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
+   `<p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）、<b>每年</b>（例：牌照稅、燃料費、保險）——選「每年」後，再選<b>每年幾月繳</b>和幾號，到那個月才會出現在繳費狀態和月結表；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
     <ul><li>已經建成「支出」的：按那一項的「修改」→ 類型改成「從薪水扣」→ 儲存。這個月起已經按過「已繳」的紀錄會移到「最近刪除」，改由薪水扣，才不會扣兩次。</li><li>Excel 匯入：「固定收支」工作表的「類型」欄寫<b>從薪水扣</b>，「每月幾號」跟薪水同一天（例：10）。勞保、健保、職福可以分成三列。</li><li>要改金額：同一個地方按「修改」。改了只影響之後，已經記好的不會變。</li></ul>`),
   gStep(4,'下載備份、從備份還原',gR(`${gB('下載備份',{pr:1,hl:1,n:1})}${gB('從備份還原',{n:2})}`),
    `<p>「下載備份」${gN(1)}會把帳、設定、圖片存成一個檔，請放到<b>這台電腦以外</b>的地方（雲端硬碟或寄給自己）。</p><p>換手機、換電腦或資料不見時，用「從備份還原」${gN(2)}或首頁的「📥 匯入」選備份檔，會<b>取代</b>目前的資料。</p>`),
@@ -2550,15 +2557,16 @@ function ledAddRow(start){ const m=ledModal('＋ 新增一列',`<div class="grid
     <div style="grid-column:1/-1"><label class="f">名稱</label><input type="text" id="arN" maxlength="20" placeholder="例：手機分期、保險"></div>
     <div><label class="f">收入還是支出</label><select id="arK"><option value="expense">💸 支出</option><option value="income">💰 收入</option><option value="deduct">✂️ 從薪水扣（勞健保、職福）</option></select></div>
     <div><label class="f">金額</label><input type="number" id="arA" inputmode="decimal" placeholder="例：1200"></div>
-    <div><label class="f">從哪個月</label><input type="month" id="arS" value="${start||today().slice(0,7)}"></div>
+    <div id="arSW"><label class="f">從哪個月</label><input type="month" id="arS" value="${start||today().slice(0,7)}"></div>
+    <div id="arYW" style="display:none"><label class="f">每年幾月繳</label><select id="arY">${MON_OPT(+(start||today().slice(0,7)).slice(5))}</select></div>
     <div><label class="f">每月幾號</label><input type="number" id="arD" inputmode="numeric" value="10"></div>
-    <div><label class="f">多久一次</label><select id="arE"><option value="0">只有這個月</option><option value="1" selected>每月</option><option value="2">每 2 個月</option><option value="3">每 3 個月</option><option value="4">每 4 個月</option><option value="6">每半年</option><option value="12">每年</option></select></div>
+    <div><label class="f">多久一次</label><select id="arE" onchange="const y=this.value==='12';$('#arYW').style.display=y?'':'none';$('#arSW').style.display=y?'none':''"><option value="0">只有這個月</option><option value="1" selected>每月</option><option value="2">每 2 個月</option><option value="3">每 3 個月</option><option value="4">每 4 個月</option><option value="6">每半年</option><option value="12">每年</option></select></div>
     <div><label class="f">到哪個月（選填）</label><input type="month" id="arT"></div></div>
     <div style="margin-top:8px"><label class="f">帳戶</label><select id="arC">${acctOpts((S.accounts.find(a=>a.atype==='bank')||{id:'cash'}).id)}</select></div>
     <div class="small muted" style="margin-top:6px">會加到「設定 → 每月固定收支」，月結表、繳費狀態、行事曆都會出現。要還的分期如果想讓負債一起減少，請到「負債」新增那筆負債，再在固定收支選「還負債」。</div>`,
     `<button class="primary" id="arOk">新增</button>`);
   setTimeout(()=>{ const n=$('#arN'); if(n) n.focus(); },50);
-  m.querySelector('#arOk').onclick=()=>{ const name=$('#arN').value.trim().slice(0,20), kind=$('#arK').value, amt=Math.round(Number($('#arA').value)*100)/100, st=$('#arS').value, day=dayOk($('#arD').value), ev=Number($('#arE').value), to=$('#arT').value;
+  m.querySelector('#arOk').onclick=()=>{ let st=$('#arS').value; const name=$('#arN').value.trim().slice(0,20), kind=$('#arK').value, amt=Math.round(Number($('#arA').value)*100)/100, day=dayOk($('#arD').value), ev=Number($('#arE').value), to=$('#arT').value; if(ev===12) st=yearlyStart(+$('#arY').value,'');
     if(!name){ alert('請填名稱'); return; } if(!(amt>0)){ alert('金額要大於 0'); return; } if(!/^\d{4}-\d{2}$/.test(st)){ alert('請選從哪個月'); return; } if(!day){ alert('「每月幾號」要是 1～31'); return; } if(to&&to<st){ alert('結束月份不能早於開始'); return; }
     const o=JSON.stringify(S.recurring); S.recurring.push({id:newId(),name,kind,amount:amt,day,start:st,end:ev===0?st:(to||''),acct:$('#arC').value,debt:'',every:ev===0?1:ev});
     if(!persist()){ S.recurring=JSON.parse(o); return; } m.remove(); rerender(); flash(`已新增「${name}」✦`); }; }
@@ -2838,7 +2846,7 @@ function loadXLSX(){ if(window.XLSX) return Promise.resolve(window.XLSX); if(XLS
 const TPL={
   帳戶:[['名稱','類型','目前餘額'],['測試銀行','銀行','52000'],['現金','現金','3000']],
   負債:[['名稱','種類','總額','已還','每月','到期日','從哪個帳戶繳'],['測試貸款','貸款','600000','120000','12000','2030/5/27','測試銀行'],['王小明','借人','50000','10000','','',''],['李小華','借出','3000','0','','','']],
-  固定收支:[['項目','類型','金額','每月幾號','開始','結束','帳戶','連到哪筆負債','每幾個月'],['薪水','收入','45000','10','115.11','','測試銀行',''],['房租','支出','8000','5','115.11','','測試銀行',''],['勞健保/職福','從薪水扣','2000','10','115.11','','',''],['測試貸款','還負債','12000','10','115.11','119.5','測試銀行','測試貸款']],
+  固定收支:[['項目','類型','金額','每月幾號','開始','結束','帳戶','連到哪筆負債','每幾個月'],['薪水','收入','45000','10','115.11','','測試銀行',''],['房租','支出','8000','5','115.11','','測試銀行',''],['勞健保/職福','從薪水扣','2000','10','115.11','','',''],['測試貸款','還負債','12000','10','115.11','119.5','測試銀行','測試貸款'],['牌照稅','支出','7120','20','116.4','','測試銀行','','12']],
   加班:[['日期','類型','申報時數','核准時數','備註'],['115.11.2','平日','2','',''],['2026/11/4','平日','1','0.5','有問題 -0.5'],['115.11.21','休息日','8','',''],['115.11.12','事假','4','','']],
   月薪:[['從哪天開始','月薪','說明（給你看的，匯入時會忽略）'],
     ['115.9.1','30000','從 115 年 9 月 1 日開始，月薪 30,000。'],
@@ -2858,7 +2866,7 @@ const TPL={
 async function downloadTemplate(){
   let X; try{ X=await loadXLSX(); }catch(e){ alert('需要網路才能產生 Excel 範本，請連上網路再試一次。'); return; }
   const wb=X.utils.book_new();
-  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['小帳匯入範本：照各工作表的欄位填，第一列（標題）不要改。範例都是假資料，請換成你的資料或刪掉。'],['頁籤一覽：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、加給扣款（節金、依請假比例扣款，可選擇不扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號裡的字是提示，改不改都可以，匯入認的是括號前面的名字。'],['月薪：每次調薪填一列（生效那一天、新月薪）。不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。'],['加給：每個月固定發的（證書）選「每月」，三節節金選「每4個月」。金額改了就多填一列新的。'],['日期可寫 115.11.10 或 2026/11/10；月份可寫 115.11 或 2026/11。'],['負債的「種類」：貸款、分期、其他債務、借人（我欠別人）、借出（別人欠我）。'],['固定收支的「類型」：收入、支出、還負債（要填「連到哪筆負債」）。「每幾個月」可填 1、2、3、4、6、12（空白＝每月）；只發一次的，開始和結束填同一個月。'],['帳戶的「類型」：現金、銀行、電子支付、信用卡、其他；信用卡欠款請填負數。'],['加給扣款（節金、依請假比例扣款）：加給要不要依請假扣，由你選。想扣，就在「加給扣款」頁籤最左邊第一格填「從哪次發放開始扣」（例：116.5）；不想扣，就填「不扣」。每請一次假填一列：請假日期、假別（事假、病假、生理假、颱風假、公傷假、特休）、請假小時（8 小時＝1 天）。節金和證書加給會依請假時數比例扣；左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。'],['加班的「類型」：平日、休息日、國定假日（例假也填這個）、事假、病假、生理假、颱風假、公傷假、特休；時數以 0.5 小時為單位，核准時數被扣才填。']]),'說明');
+  X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['小帳匯入範本：照各工作表的欄位填，第一列（標題）不要改。範例都是假資料，請換成你的資料或刪掉。'],['頁籤一覽：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、加給扣款（節金、依請假比例扣款，可選擇不扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號裡的字是提示，改不改都可以，匯入認的是括號前面的名字。'],['月薪：每次調薪填一列（生效那一天、新月薪）。不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。'],['加給：每個月固定發的（證書）選「每月」，三節節金選「每4個月」。金額改了就多填一列新的。'],['日期可寫 115.11.10 或 2026/11/10；月份可寫 115.11 或 2026/11。'],['負債的「種類」：貸款、分期、其他債務、借人（我欠別人）、借出（別人欠我）。'],['固定收支的「類型」：收入、支出、還負債（要填「連到哪筆負債」）。「每幾個月」可填 1、2、3、4、6、12（空白＝每月；12＝每年一次，例：牌照稅 4 月繳，「開始」就填第一次要繳的月份 116.4）；只發一次的，開始和結束填同一個月。'],['帳戶的「類型」：現金、銀行、電子支付、信用卡、其他；信用卡欠款請填負數。'],['加給扣款（節金、依請假比例扣款）：加給要不要依請假扣，由你選。想扣，就在「加給扣款」頁籤最左邊第一格填「從哪次發放開始扣」（例：116.5）；不想扣，就填「不扣」。每請一次假填一列：請假日期、假別（事假、病假、生理假、颱風假、公傷假、特休）、請假小時（8 小時＝1 天）。節金和證書加給會依請假時數比例扣；左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。'],['加班的「類型」：平日、休息日、國定假日（例假也填這個）、事假、病假、生理假、颱風假、公傷假、特休；時數以 0.5 小時為單位，核准時數被扣才填。']]),'說明');
   const TAB={帳戶:'帳戶(現金、銀行)',負債:'負債(房貸、貸款、借款)',固定收支:'固定收支(薪水、房租、每月還款)',加班:'加班(加班、請假)',月薪:'月薪(調薪紀錄)',加給:'加給(證書、三節)',節金:'加給扣款(節金、依請假比例)',預算:'預算(每月生活費)',儲蓄目標:'儲蓄目標(想存的錢)',記帳紀錄:'記帳紀錄(平常花費)'};
   Object.entries(TPL).forEach(([n,a])=>X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(a),TAB[n]||n));
   X.writeFile(wb,'xiaozhang_import_template.xlsx');
@@ -2909,7 +2917,7 @@ function buildPlan(X,wb){
     else plan.debts.push({id:newId(),name:name.slice(0,20),kind:'person',init:k[1]*rem,orig:Math.round(tot),monthly:0,dueDay:0,payAcct:'',created:today(),end:''}); });
   const debtId=n=>{ const s=String(n??'').trim().toLowerCase(); if(!s) return ''; const d=S.debts.find(x=>x.name.toLowerCase()===s)||plan.debts.find(x=>x.name.toLowerCase()===s); return d?d.id:null; };
   const RK={收入:'income',支出:'expense',還負債:'debt',還款:'debt',從薪水扣:'deduct',扣薪:'deduct',薪資扣除:'deduct',薪資扣款:'deduct',薪水扣:'deduct'};
-  rowsOf(X,wb,'固定收支').forEach(r=>{ const name=String(r.get('項目')).trim(), kind=RK[String(r.get('類型')).trim()], amt=numOf(r.get('金額')), day=dayOk(numOf(r.get('每月幾號'))), evN=numOf(r.get('每幾個月')), every=[1,2,3,4,6,12].includes(evN)?evN:1, start=parseYM(r.get('開始')), endS=String(r.get('結束')).trim(), end=endS?parseYM(r.get('結束')):'';
+  rowsOf(X,wb,'固定收支').forEach(r=>{ const name=String(r.get('項目')).trim(), kind=RK[String(r.get('類型')).trim()], amt=numOf(r.get('金額')), day=dayOk(numOf(r.get('每月幾號'))), evN=/每年|一年|年繳/.test(String(r.get('每幾個月')))?12:/半年/.test(String(r.get('每幾個月')))?6:numOf(r.get('每幾個月')), every=[1,2,3,4,6,12].includes(evN)?evN:1, start=parseYM(r.get('開始')), endS=String(r.get('結束')).trim(), end=endS?parseYM(r.get('結束')):'';
     if(!name) return skip('固定收支',r.n,'沒有項目名稱'); if(!kind) return skip('固定收支',r.n,'「類型」要寫：收入、支出、還負債、從薪水扣');
     if(Number.isNaN(amt)||Math.abs(amt)<=0) return skip('固定收支',r.n,'金額要是數字'); if(!day) return skip('固定收支',r.n,'「每月幾號」要是 1～31');
     if(start==='AMBIG'||end==='AMBIG') return skip('固定收支',r.n,'月份寫成數字 115.1，Excel 會把 115.10 變成 115.1，分不出是 1 月還是 10 月。請在格子前面加一個單引號，寫成 \'115.10，或寫 2026/10');
