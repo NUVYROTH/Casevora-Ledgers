@@ -491,6 +491,10 @@ html.bigtext .kpi .v{overflow:visible;text-overflow:clip;white-space:normal;word
 .catic button{font-size:calc(30px*var(--fs));padding:8px 14px;line-height:1.2}
 .catic .small{margin-top:6px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
 .sidetg{display:none}
+.tag.tg-income{background:#dcf3e6;color:#1f7a4d}
+.tag.tg-expense{background:#fde4e2;color:#b4332e}
+.tag.tg-debt{background:#e6e1fb;color:#5a45c2}
+.tag.tg-deduct{background:#fff0c2;color:#8a6200}
 </style>
 </head>
 <body>
@@ -1608,6 +1612,7 @@ function delGoal(id){
 
 /* ---------- 每月固定收支 ---------- */
 const RC_KIND={income:'💰 收入',expense:'💸 支出',debt:'🏦 還負債',deduct:'✂️ 從薪水扣'};
+const kindTag=x=>`<span class="tag tg-${x.kind}">${RC_KIND[x.kind].slice(2).trim()}</span>`;
 function recById(id){return S.recurring.find(x=>x.id===id);}
 function recAmt(x,M){ const v=S.recurAmt[x.id+'|'+M]; return v!==undefined?v:x.amount; }
 function withAmt(x,M){ const v=S.recurAmt[x.id+'|'+M]; return v!==undefined?Object.assign({},x,{amount:v}):x; }
@@ -1631,7 +1636,7 @@ function recurDue(){
 function recurCard(){
   const due=recurDue(); if(!due.length) return '';
   return `<div class="card" style="border-color:#8a6bd1;background:#f6f2ff"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">💰 收入到期（${due.length} 筆）</h2><span class="spacer"></span><button class="primary" onclick="recurDoAll()">全部記好</button></div>
-    ${due.map((d,i)=>{const x=d.x, h=recurHint(x,d.ym);return `<div class="acc" style="flex-wrap:nowrap"><div class="mid"><div style="font-weight:700">${esc(x.name)} <span class="tag">${RC_KIND[x.kind].slice(2).trim()}</span></div>
+    ${due.map((d,i)=>{const x=d.x, h=recurHint(x,d.ym);return `<div class="acc" style="flex-wrap:nowrap"><div class="mid"><div style="font-weight:700">${esc(x.name)} ${kindTag(x)}</div>
       <div class="small muted">${fmtFull(d.date)}・${esc(acctName(x.acct))}${x.kind==='debt'&&debtById(x.debt)?'・'+esc(debtById(x.debt).name):''}</div>${h?`<div class="small" style="color:var(--brand-d);font-weight:700">${h.note}</div>`:''}</div>
       <input type="number" inputmode="decimal" id="rc${i}" value="${S.recurAmt[x.id+'|'+d.ym]!==undefined?S.recurAmt[x.id+'|'+d.ym]:h?h.amt:x.amount}" style="width:96px;padding:6px 8px" aria-label="金額">
       <div style="display:flex;flex-direction:column;gap:4px"><button class="primary" style="padding:4px 10px" onclick="recurDo(${i})">記好</button><button style="padding:4px 10px" onclick="recurSkip(${i})">略過</button></div></div>`;}).join('')}
@@ -1661,9 +1666,9 @@ function foldBox(k,label,inner){ let open=false; try{ open=localStorage.getItem(
   return `<details class="fold" ${open?'open':''} ontoggle="try{localStorage.setItem('casevoraXiaozhang_fold_${k}',this.open?'1':'0')}catch(e){}"><summary><b>${label}</b><span class="small muted">（點這裡展開／收合）</span></summary><div style="margin-top:8px">${inner}</div></details>`; }
 function recurListHTML(){
   if(!S.recurring.length) return '<div class="muted small">還沒有固定收支。可以在下面新增，或用「匯入 Excel」一次匯入。</div>';
-  return S.recurring.slice().sort((a,b)=>({income:0,deduct:1,expense:2,debt:3}[a.kind]-{income:0,deduct:1,expense:2,debt:3}[b.kind])||a.start.localeCompare(b.start)).map(x=>`<div class="acc compact"><div class="mid"><div style="font-weight:700">${esc(x.name)} <span class="tag">${RC_KIND[x.kind].slice(2).trim()}</span></div>
+  return S.recurring.slice().sort((a,b)=>({income:0,deduct:1,expense:2,debt:3}[a.kind]-{income:0,deduct:1,expense:2,debt:3}[b.kind])||a.start.localeCompare(b.start)).map(x=>`<div class="acc compact"><div class="mid"><div style="font-weight:700">${esc(x.name)} ${kindTag(x)}</div>
     <div class="small muted">${freqTxt(x)} ${x.day} 號・${esc(acctName(x.acct))}${x.kind==='debt'&&debtById(x.debt)?'・'+esc(debtById(x.debt).name):''}・${x.start.replace('-','/')} 起${x.end?'～'+x.end.replace('-','/'):''}</div></div>
-    <div class="bal" style="color:${x.kind==='income'?'var(--ok)':x.kind==='deduct'?'#b07800':'var(--bad)'}">${x.kind==='income'?'+':'-'}${money(x.amount)}${x.kind==='deduct'?'<div class="small" style="font-weight:400">從薪水扣</div>':''}</div>
+    <div class="bal" style="color:${x.kind==='income'?'var(--ok)':x.kind==='deduct'?'#8a6200':x.kind==='debt'?'#5a45c2':'var(--bad)'}">${x.kind==='income'?'+':'-'}${money(x.amount)}${x.kind==='deduct'?'<div class="small" style="font-weight:400">從薪水扣</div>':''}</div>
     <div class="ops"><button onclick="editRecur('${x.id}')">修改</button><button class="danger" onclick="delRecur('${x.id}')">刪除</button></div></div>`).join('');
 }
 function recurFormHTML(pre,x){ x=x||{kind:'expense',day:10,start:today().slice(0,7)};
@@ -2141,7 +2146,7 @@ const GUIDES={
   gStep(2,'匯入（Excel 或備份檔）',gR(`${gB('下載範本',{n:1})}${gB('選擇檔案匯入',{pr:1,hl:1,n:2})}`)+gC(gR(`<b>📥 匯入預覽</b>`)+gR(`<span class="gx-s">將新增 74 項</span>${gB('確定匯入',{pr:1})}`)),
    `<p>先「下載範本」${gN(1)}，照欄位把資料貼進去；<b>自己做的表直接匯入讀不懂</b>。</p><p>選檔案${gN(2)}後會先預覽，再選：</p><ul><li><b>加進去（不覆蓋）</b>：只加新的，重複的跳過。</li><li><b>清空後匯入（覆蓋）</b>：把帳、帳戶、負債、加班等換成檔案內容；薪資條、常用語會保留。想保險可以勾「先下載備份」。</li></ul><p>選<b>備份檔（.json）</b>會整個換成備份的內容，換手機、換電腦用這個。</p><p><b>範本的頁籤</b>：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、節金（加給遇請假怎麼扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號是提示，改不改都可以。<br><b>節金頁籤</b>現在叫「加給扣款」，是設定加給遇到請假要不要扣。<br><b>月薪</b>：每次調薪填一列（生效那一天、新月薪），不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。<br><b>加給</b>：每個月固定發的（證書）選「每月」，節金選「每4個月」。</p><p><b>加給要不要依請假扣，由你選</b>：範本的「加給扣款(節金、依請假比例)」頁籤，最左邊第一格填<b>從哪次發放開始扣</b>（例：116.5），不想扣就填<b>「不扣」</b>。軟體裡也能改：「⏱️ 加班與請假」→「🎁 節金＋加給預估」→ 設定加給，選「不扣」或「依請假比例扣」。</p><p><b>請假怎麼填</b>：同一個頁籤，每請一次假填一列——<b>請假日期、假別（事假／病假／生理假／颱風假／公傷假）、請假小時</b>（8 小時＝1 天，0.5 小時為單位）。匯入後會記到「⏱️ 加班與請假」頁，節金和證書加給依時數比例扣。左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。「加班」工作表的事假、病假也一樣會算，同一天同假別同小時不會重複。</p><ul style="display:none"></ul>`),
   gStep(3,'每月固定收支',gC(gR(`<b style="flex:1">房租</b><span class="gx-s">每月 10 號</span><b>-$8,000</b>`)+gR(`${gB('修改')}${gB('刪除',{rd:1})}`),'📅 每月固定收支'),
-   `<p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）、<b>每年</b>（例：牌照稅、燃料費、保險）——選「每年」後，再選<b>每年幾月繳</b>和幾號，到那個月才會出現在繳費狀態和月結表；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
+   `<p>清單裡每一項的標籤和金額有顏色，一眼分得出來：<b style="color:#1f7a4d">收入＝綠</b>、<b style="color:#b4332e">支出＝紅</b>、<b style="color:#5a45c2">還負債＝紫</b>、<b style="color:#8a6200">從薪水扣＝黃</b>。</p><p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）、<b>每年</b>（例：牌照稅、燃料費、保險）——選「每年」後，再選<b>每年幾月繳</b>和幾號，到那個月才會出現在繳費狀態和月結表；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
     <ul><li>已經建成「支出」的：按那一項的「修改」→ 類型改成「從薪水扣」→ 儲存。這個月起已經按過「已繳」的紀錄會移到「最近刪除」，改由薪水扣，才不會扣兩次。</li><li>Excel 匯入：「固定收支」工作表的「類型」欄寫<b>從薪水扣</b>，「每月幾號」跟薪水同一天（例：10）。勞保、健保、職福可以分成三列。</li><li>要改金額：同一個地方按「修改」。改了只影響之後，已經記好的不會變。</li></ul>`),
   gStep(4,'下載備份、從備份還原',gR(`${gB('下載備份',{pr:1,hl:1,n:1})}${gB('從備份還原',{n:2})}`),
    `<p>「下載備份」${gN(1)}會把帳、設定、圖片存成一個檔，請放到<b>這台電腦以外</b>的地方（雲端硬碟或寄給自己）。</p><p>換手機、換電腦或資料不見時，用「從備份還原」${gN(2)}或首頁的「📥 匯入」選備份檔，會<b>取代</b>目前的資料。</p>`),
