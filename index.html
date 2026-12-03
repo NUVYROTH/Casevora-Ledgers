@@ -116,8 +116,9 @@ label.f{display:block;font-size:calc(13px*var(--fs));color:var(--muted);margin-b
   .savebar .in{max-width:1180px}
 }
 .dirty{color:#b45309;font-weight:700;font-size:calc(14px*var(--fs))}
-.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px;max-height:50vh;overflow:auto}
-.icgrid button{font-size:calc(24px*var(--fs));padding:4px}
+.icgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(calc(54px*var(--fs)),1fr));gap:8px;max-height:50vh;overflow-y:auto;overflow-x:hidden;padding:2px}
+.icgrid button{font-size:calc(26px*var(--fs));padding:6px 0;line-height:1.2;display:flex;align-items:center;justify-content:center;min-width:0}
+.icgrid button .h2i,.catic button .h2i{font-size:1em;margin:0;vertical-align:baseline}
 .modal{position:fixed;inset:0;background:rgba(74,59,59,.45);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal .box{background:#fff;border-radius:22px;padding:18px;max-width:440px;width:100%}
 .tabs button{border-radius:999px;padding:4px 14px}
