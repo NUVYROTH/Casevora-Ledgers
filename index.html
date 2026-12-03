@@ -467,6 +467,7 @@ table.ledger td.part{font-style:normal}
 table.ledger td .lnote{font-size:11px;font-weight:700;font-style:normal;color:#b07800;line-height:1.2;white-space:nowrap}
 @font-face{font-family:"AllSetoPrev";src:url("fonts/allseto-preview.woff2") format("woff2");font-display:swap}
 @font-face{font-family:"ThePeakPrev";src:url("fonts/thepeak-preview.woff2") format("woff2");font-display:swap}
+@font-face{font-family:"MarukoPrev";src:url("fonts/maruko-preview.woff2") format("woff2");font-display:swap}
 </style>
 </head>
 <body>
@@ -556,7 +557,7 @@ function decoSVG(k){ const T=THEMES[k]||THEMES.ocean, c=T.brand, c2=T.sw[1], o='
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`; }
 const FONTS={
   sans:{n:'隨峰體',ic:'🏔️',d:'鋼筆手寫感・清秀好讀',css:'"ThePeak","Noto Sans TC","Microsoft JhengHei","PingFang TC",system-ui,sans-serif',pcss:'"ThePeakPrev","Noto Sans TC",sans-serif',local:'fonts/thepeak.css',gate:1,gf:'Noto+Sans+TC:wght@400;700',w:400},
-  bold:{n:'粗黑體',ic:'💪',d:'粗粗的・很醒目',css:'"Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif',gf:'Noto+Sans+TC:wght@700;900',w:700},
+  bold:{n:'馬路口圓體',ic:'🍩',d:'圓潤厚實・很好讀',css:'"Maruko","Noto Sans TC","Microsoft JhengHei","PingFang TC",sans-serif',pcss:'"MarukoPrev","Noto Sans TC",sans-serif',local:'fonts/maruko.css',w:400},
   round:{n:'粉圓體',ic:'🍡',d:'圓圓可愛',css:'"Huninn","jf-openhuninn","Noto Sans TC",sans-serif',gf:'Huninn',w:400},
   kai:{n:'霞鶩文楷',ic:'🖌️',d:'手寫書法感',css:'"LXGW WenKai TC","DFKai-SB","BiauKai","標楷體","Noto Sans TC",serif',gf:'LXGW+WenKai+TC:wght@400;700',w:400},
   iansui:{n:'芫荽手寫',ic:'✏️',d:'活潑筆記風',css:'"Iansui","Noto Sans TC",sans-serif',gf:'Iansui',w:400},
@@ -2095,7 +2096,7 @@ const GUIDES={
    `<p>對象清單：記帳時在最後加名字（例：還錢2000 A同事）會記到這個人。</p><p>常用詞：你改過分類，小帳會記住；記錯了在這裡刪掉。</p>`)]},
  settings:{t:'設定使用說明',steps:()=>[
   gStep(1,'換色調、換字體',gR(`<span class="lookbtn on" style="padding:4px 8px;font-size:11px"><span class="sw"><i style="background:#7fd6ec"></i><i style="background:#1e94c2"></i><i style="background:#16769b"></i></span>海洋藍</span><span class="lookbtn" style="padding:4px 8px;font-size:11px"><span class="sw"><i style="background:#ffc0cb"></i><i style="background:#e0607a"></i><i style="background:#bd4560"></i></span>櫻花粉</span>${gN(1)}`)+gR(`<span class="lookbtn" style="padding:4px 8px;font-size:11px">預設黑體</span><span class="lookbtn" style="padding:4px 8px;font-size:11px">圓體</span><span class="lookbtn" style="padding:4px 8px;font-size:11px">文楷</span>${gN(2)}`),
-   `<p>「🎨 外觀」裡有 6 種色調${gN(1)}，每種都有自己的小吉祥物和背景小圖案：海洋藍・小鯨魚、櫻花粉・小六角恐龍、森林綠・守宮、奶黃黃・球蟒、夜空紫・小貓頭鷹、奶茶棕・小水獺。</p><p>字體有 6 種${gN(2)}：隨峰體（鋼筆手寫感，預設）、粗黑體（粗粗醒目）、粉圓體（圓圓可愛）、霞鶩文楷（手寫書法感）、芫荽手寫（活潑筆記風）、全瀨體（清秀有個性）。點一下就換，會記住你的選擇。</p><p><b>分類圖示</b>（設定頁「🎀 分類圖示」、記帳修改時的圖示）：有 381 個可愛圖示，分成吃的、喝的、交通、購物、居家、娛樂、動物、節日心情…等 15 類，上面點分類就能切換。</p>`),
+   `<p>「🎨 外觀」裡有 6 種色調${gN(1)}，每種都有自己的小吉祥物和背景小圖案：海洋藍・小鯨魚、櫻花粉・小六角恐龍、森林綠・守宮、奶黃黃・球蟒、夜空紫・小貓頭鷹、奶茶棕・小水獺。</p><p>字體有 6 種${gN(2)}：隨峰體（鋼筆手寫感，預設）、馬路口圓體（圓潤厚實）、粉圓體（圓圓可愛）、霞鶩文楷（手寫書法感）、芫荽手寫（活潑筆記風）、全瀨體（清秀有個性）。點一下就換，會記住你的選擇。</p><p><b>分類圖示</b>（設定頁「🎀 分類圖示」、記帳修改時的圖示）：有 381 個可愛圖示，分成吃的、喝的、交通、購物、居家、娛樂、動物、節日心情…等 15 類，上面點分類就能切換。</p>`),
   gStep(2,'匯入（Excel 或備份檔）',gR(`${gB('下載範本',{n:1})}${gB('選擇檔案匯入',{pr:1,hl:1,n:2})}`)+gC(gR(`<b>📥 匯入預覽</b>`)+gR(`<span class="gx-s">將新增 74 項</span>${gB('確定匯入',{pr:1})}`)),
    `<p>先「下載範本」${gN(1)}，照欄位把資料貼進去；<b>自己做的表直接匯入讀不懂</b>。</p><p>選檔案${gN(2)}後會先預覽，再選：</p><ul><li><b>加進去（不覆蓋）</b>：只加新的，重複的跳過。</li><li><b>清空後匯入（覆蓋）</b>：把帳、帳戶、負債、加班等換成檔案內容；薪資條、常用語會保留。想保險可以勾「先下載備份」。</li></ul><p>選<b>備份檔（.json）</b>會整個換成備份的內容，換手機、換電腦用這個。</p><p><b>範本的頁籤</b>：帳戶（現金、銀行）、負債（房貸、貸款、借款）、固定收支（薪水、房租、每月還款）、加班（加班、請假）、月薪（調薪紀錄）、加給（證書、三節）、節金（加給遇請假怎麼扣）、預算、儲蓄目標、記帳紀錄（平常花費）。頁籤名字後面括號是提示，改不改都可以。<br><b>節金頁籤</b>現在叫「加給扣款」，是設定加給遇到請假要不要扣。<br><b>月薪</b>：每次調薪填一列（生效那一天、新月薪），不用填「到哪天」，下一列的日期就是上一個月薪的最後一天。<br><b>加給</b>：每個月固定發的（證書）選「每月」，節金選「每4個月」。</p><p><b>加給要不要依請假扣，由你選</b>：範本的「加給扣款(節金、依請假比例)」頁籤，最左邊第一格填<b>從哪次發放開始扣</b>（例：116.5），不想扣就填<b>「不扣」</b>。軟體裡也能改：「⏱️ 加班」→「🎁 節金＋加給預估」→ 設定加給，選「不扣」或「依請假比例扣」。</p><p><b>請假怎麼填</b>：同一個頁籤，每請一次假填一列——<b>請假日期、假別（事假／病假／生理假／颱風假／公傷假）、請假小時</b>（8 小時＝1 天，0.5 小時為單位）。匯入後會記到「⏱️ 加班」頁，節金和證書加給依時數比例扣。左邊第一格填「從哪次發放開始依請假扣」（例：116.5）。「加班」工作表的事假、病假也一樣會算，同一天同假別同小時不會重複。</p><ul style="display:none"></ul>`),
   gStep(3,'每月固定收支',gC(gR(`<b style="flex:1">房租</b><span class="gx-s">每月 10 號</span><b>-$8,000</b>`)+gR(`${gB('修改')}${gB('刪除',{rd:1})}`),'📅 每月固定收支'),
