@@ -1064,28 +1064,32 @@ function pie(list,o){ o=o||{}; const col=o.color||catColor, name=o.name||(c=>c),
       <text x="70" y="66" text-anchor="middle" font-size="12" fill="var(--muted)">${esc(o.label||'支出')}</text><text x="70" y="82" text-anchor="middle" font-size="12" font-weight="800" fill="var(--ink)">${bmS(sum)}</text></svg>
     <div class="pleg">${top.map(([c,v])=>`<div class="bs ${o.click&&c!=='__other'?'clickrow':''} ${o.sel===c?'on':''}" style="font-size:calc(13px*var(--fs))" ${o.click&&c!=='__other'?`onclick="${o.click(c)}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()"`:''}><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${C(c)};margin-right:5px"></i>${esc(N(c))}</span><span>${money(v)}・${Math.round(v/sum*100)}%</span></div>`).join('')}</div></div>`; }
 function donut(list){ return pie(list); }
+/* 圖表依實際寬度重畫：寬螢幕圖會變寬，圓點和文字維持正常大小 */
+let CHW={day:640,mon:640}, CHTRY=0;
+const CFS=()=>Math.round(14*((typeof S!=='undefined'&&S.look&&S.look.fs)||1)*10)/10;
+function chartFitCheck(){ let ch=false; document.querySelectorAll('svg[data-fit]').forEach(sv=>{ const k=sv.dataset.fit, w=Math.round(sv.getBoundingClientRect().width); if(w>=200&&Math.abs(w-CHW[k])>24){ CHW[k]=Math.min(w,1400); ch=true; } }); if(ch&&CHTRY<2){ CHTRY++; renderManage(); } else CHTRY=0; }
 /* 每日支出趨勢：單一系列折線，y 軸從 0 開始 */
 function dayTrend(ym,daily){
   const [y,m]=ym.split('-').map(Number), last=new Date(y,m,0).getDate(), lim=ym===today().slice(0,7)?+today().slice(8,10):last;
   const vals=[...Array(last)].map((_,i)=>i<lim?(daily[i+1]?daily[i+1].o:0):null), mx=Math.max(1,...vals.filter(v=>v!==null));
-  const W=320,H=120,L=4,pad=14, X=i=>L+i*(W-L-4)/(last-1), Y=v=>H-pad-(v/mx)*(H-pad*2);
+  const W=Math.max(300,Math.min(1400,CHW.day)),H=240,L=6,pad=24, X=i=>L+i*(W-L-10)/(last-1), Y=v=>H-pad-(v/mx)*(H-pad*2);
   const pts=vals.map((v,i)=>v===null?null:[X(i),Y(v),v,i+1]).filter(Boolean);
-  return `<svg viewBox="0 0 ${W} ${H+18}" style="width:100%;max-width:520px;height:auto;display:block;margin:0 auto" role="img" aria-label="每日支出趨勢">
+  return `<svg data-fit="day" viewBox="0 0 ${W} ${H+20}" style="width:100%;max-width:1400px;height:auto;display:block;margin:0 auto" role="img" aria-label="每日支出趨勢">
     <line x1="${L}" y1="${H-pad}" x2="${W}" y2="${H-pad}" stroke="var(--line)"/><line x1="${L}" y1="${pad}" x2="${W}" y2="${pad}" stroke="var(--line)" stroke-dasharray="3 3"/>
-    <text x="${W}" y="${pad-4}" font-size="12" text-anchor="end" fill="var(--muted)">最高 ${money(mx)}</text>
-    <polyline fill="none" stroke="${C_OUT}" stroke-width="2" stroke-linejoin="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>
-    ${pts.filter(p=>p[2]>0).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4" fill="${C_OUT}" stroke="#fff" stroke-width="2"><title>${m}/${p[3]}：${money(p[2])}</title></circle>`).join('')}
-    ${[1,10,20,last].map(d=>`<text x="${X(d-1)}" y="${H+14}" font-size="12" text-anchor="${d===1?'start':d===last?'end':'middle'}" fill="var(--muted)">${d}日</text>`).join('')}</svg>`;
+    <text x="${W}" y="${pad-5}" font-size="${CFS()}" text-anchor="end" fill="var(--muted)">最高 ${money(mx)}</text>
+    <polyline fill="none" stroke="${C_OUT}" stroke-width="2.5" stroke-linejoin="round" points="${pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}"/>
+    ${pts.filter(p=>p[2]>0).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="${C_OUT}" stroke="#fff" stroke-width="2"><title>${m}/${p[3]}：${money(p[2])}</title></circle>`).join('')}
+    ${[1,10,20,last].map(d=>`<text x="${X(d-1)}" y="${H+16}" font-size="${CFS()}" text-anchor="${d===1?'start':d===last?'end':'middle'}" fill="var(--muted)">${d}日</text>`).join('')}</svg>`;
 }
 /* 每月收支長條圖：收入、支出並排，共用一個 y 軸 */
 function monthBars(rows){
-  const mx=Math.max(1,...rows.flatMap(r=>[r.i,r.o])), W=320,H=130,pad=10, bw=W/12, w=Math.min(bw*0.34,12);
-  return `<svg viewBox="0 0 ${W} ${H+18}" style="width:100%;max-width:520px;height:auto;display:block;margin:0 auto" role="img" aria-label="每月收支">
-    <line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="var(--line)"/><text x="${W}" y="${pad}" font-size="12" text-anchor="end" fill="var(--muted)">最高 ${money(mx)}</text>
+  const mx=Math.max(1,...rows.flatMap(r=>[r.i,r.o])), W=Math.max(300,Math.min(1400,CHW.mon)),H=210,pad=22, bw=W/12, w=Math.min(bw*0.34,26);
+  return `<svg data-fit="mon" viewBox="0 0 ${W} ${H+20}" style="width:100%;max-width:1400px;height:auto;display:block;margin:0 auto" role="img" aria-label="每月收支">
+    <line x1="0" y1="${H}" x2="${W}" y2="${H}" stroke="var(--line)"/><text x="${W}" y="${pad}" font-size="${CFS()}" text-anchor="end" fill="var(--muted)">最高 ${money(mx)}</text>
     ${rows.map((r,k)=>{const cx=k*bw+bw/2, hi=r.i/mx*(H-pad*2), ho=r.o/mx*(H-pad*2);
       return `${r.i?`<rect x="${cx-w-1}" y="${H-hi}" width="${w}" height="${hi}" rx="2" fill="${C_IN}"><title>${k+1}月收入 ${money(r.i)}</title></rect>`:''}
         ${r.o?`<rect x="${cx+1}" y="${H-ho}" width="${w}" height="${ho}" rx="2" fill="${C_OUT}"><title>${k+1}月支出 ${money(r.o)}</title></rect>`:''}
-        <text x="${cx}" y="${H+14}" font-size="12" text-anchor="middle" fill="var(--muted)">${k+1}</text>`;}).join('')}</svg>`;
+        <text x="${cx}" y="${H+16}" font-size="${CFS()}" text-anchor="middle" fill="var(--muted)">${k+1}</text>`;}).join('')}</svg>`;
 }
 function renderMonthReport(){
   const ym=mg.month, [y,m]=ym.split('-'), t=monthTotals(ym), pt=monthTotals(prevYM(ym)), rs=live().filter(r=>r.date.startsWith(ym));
@@ -1182,6 +1186,7 @@ function renderManage(){
   $('#app').innerHTML=`<div class="card"><div class="row tabs" style="margin-bottom:12px">${vt('mrep','📊 月報表')}${vt('yrep','📈 年報表')}${vt('ana','🔍 消費分析')}${vt('day','每日')}${vt('month','每月')}${vt('cat','依分類看支出')}${vt('acct','依帳戶看支出')}${vt('find','🔍 搜尋')}</div><div class="row" style="margin-bottom:8px"><span class="spacer"></span><button onclick="selToggle()" class="${SEL.on?'on':''}" style="padding:5px 12px">☑ ${SEL.on?'結束多選':'多選刪除'}</button></div>${SEL.on?selBar([]):''}${body}</div>`;
   if(SEL.on){ const bar=$('#app .selbar'); if(bar) bar.outerHTML=selBar([...document.querySelectorAll('#app .rec')].map(e=>e.getAttribute('onclick').match(/'([^']+)'/)[1])); }
   if(v==='find'){ const q=$('#fq'); if(q&&!q.value) q.focus(); }
+  if(v==='mrep'||v==='yrep') chartFitCheck();
 }
 
 /* ---------- 修改／刪除單筆 ---------- */
