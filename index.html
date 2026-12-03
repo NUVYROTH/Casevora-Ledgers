@@ -1215,7 +1215,7 @@ function openEdit(id){const r=R.find(x=>x.id===id); if(!r||r.deleted) return; ba
 function renderEdit(){
   const r=cur, cats=r.type==='income'?INC:EXP;
   nav('edit');
-  const head=`<div class="row" style="margin-bottom:12px"><button onclick="leaveEdit()">← 返回</button><h2 style="margin:0 8px;font-size:calc(18px*var(--fs))">修改紀錄</h2><span class="spacer"></span><button class="danger" onclick="delRecord()">刪除</button></div>`;
+  const head=`<div class="row" style="margin-bottom:12px"><button onclick="leaveEdit()">← 返回</button><h2 style="margin:0 8px;font-size:calc(18px*var(--fs))">修改紀錄</h2><span class="spacer"></span><button class="primary" onclick="saveEdit()">儲存</button><button class="danger" onclick="delRecord()">刪除</button></div>`;
   const foot=`<div class="savebar"><div class="in"><button class="primary" onclick="saveEdit()">儲存</button><button onclick="leaveEdit()">返回</button><span id="dm"></span></div></div>`;
   const dateF=`<div><label class="f">日期</label><input type="date" value="${esc(r.date)}" oninput="setEdit('date',this.value)"></div>`;
   const amtF=`<div><label class="f">金額</label><input type="number" inputmode="decimal" value="${esc(r.amount)}" oninput="setEdit('amount',this.value)"></div>`;
@@ -2122,7 +2122,7 @@ const GUIDES={
   gStep(5,'🔍 消費分析',gR(`${gB('月',{pr:1,n:1})}${gB('季')}${gB('年')}`)+gR(`${gK('固定支出','$12,000','#e0a100')}${gK('變動支出','$8,300','var(--info)')}`),
    `<p>上面選<b>月、季、年</b>${gN(1)}，跟上一期比。</p><ul><li><b>總支出、每日平均</b>，和上期比多還是少。</li><li><b>固定 vs 變動</b>：房租、帳單、還款、每月固定收支算固定；吃飯、購物等日常花費算變動。</li><li><b>花最多的前 10 名</b>，點一下可以修改。</li><li><b>各分類 vs 上期</b>，選「月」時還會看分類預算剩多少。</li></ul>`),
   gStep(4,'搜尋與修改',gC(gR(`${gIn('🔍 午餐',1)}${gIn('全部類型 ▾')}`)+gR(`<span>🍙</span><b style="flex:1">午餐</b><b style="color:var(--bad)">-$120</b>`)),
-   `<p>打關鍵字（項目、分類、對象、帳戶都可以），也可以選類型和日期範圍。點結果就能修改或刪除。</p><p><b>一次刪很多筆</b>：右上按「☑ 多選刪除」，打勾後按「🗑 刪除選取的」，會放進「最近刪除」30 天內可救回。</p><p>要匯出給 Excel，到「設定 → 匯出 CSV」。</p>`)]},
+   `<p>打關鍵字（項目、分類、對象、帳戶都可以），也可以選類型和日期範圍。點結果就能修改或刪除；修改頁面<b>右上角「儲存」就在「刪除」旁邊</b>（下面也有一顆「儲存」），改完按儲存。</p><p><b>一次刪很多筆</b>：右上按「☑ 多選刪除」，打勾後按「🗑 刪除選取的」，會放進「最近刪除」30 天內可救回。</p><p>要匯出給 Excel，到「設定 → 匯出 CSV」。</p>`)]},
  opts:{t:'常用選項使用說明',steps:()=>[
   gStep(1,'快速記帳常用語',gC(gR(`${gIn('平日加班2H')}${gB('↑')}${gB('↓')}${gB('儲存',{n:1})}${gB('刪除',{rd:1,n:2})}`)),
    `<p>直接改字按「儲存」${gN(1)}；↑↓ 調整在首頁出現的順序；不要的按「刪除」${gN(2)}。</p><p>從首頁常用語旁邊的「編輯」進來的話，<b>新增完會自動回到首頁</b>；上面也有「← 返回首頁」。</p>`),
