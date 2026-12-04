@@ -1464,7 +1464,7 @@ function renderDebts(){
       <div class="stat"><div class="n" title="${money(cardTotal)}">${bmS(cardTotal)}</div><div class="l">信用卡欠款</div></div></div></div>
    <div class="card"><h2>🏦 貸款／分期／其他債務</h2>
     ${loans.length?loans.map(d=>{ const rem=db[d.id], init=Number(d.orig)||Number(d.init)||0, paid=Math.min(Math.max(init-rem,0),init), pct=init>0?Math.round(paid/init*100):0, n=nextDue(d.dueDay);
-      return `<div class="acc"><div class="ic">${(LOAN_SUB[d.sub]||'🏦').slice(0,2)}</div><div class="mid"><div style="font-weight:700">${esc(d.name)} <span class="tag">${(LOAN_SUB[d.sub]||'貸款').slice(2).trim()}</span></div><div class="small muted">原始金額 ${money(init)}・已還 ${money(paid)}${d.end?`・${fmtFull(d.end)} 到期`:''}</div>
+      return `<div class="acc"><div class="ic">${(LOAN_SUB[d.sub]||'🏦').slice(0,2)}</div><div class="mid"><div style="font-weight:700">${esc(d.name)} <span class="tag">${(LOAN_SUB[d.sub]||'貸款').slice(2).trim()}</span></div><div class="small muted">原始金額 ${money(init)}・已還 ${money(paid)}${Number(d.orig)>0&&Number(d.orig)<rem?'<div style="color:var(--bad)">⚠️ 原始金額比還欠少，請按「修改」檢查總額和已還</div>':''}${d.end?`・${fmtFull(d.end)} 到期`:''}</div>
         <div class="small muted">${rem<=0?'🎉 已還清':`${d.monthly?`每月 ${money(d.monthly)}・剩約 ${Math.ceil(rem/d.monthly)} 期`:'未設定每月金額'}${n?`・下次繳款 ${fmtMD(n.date)}`:''}`}${d.payAcct&&acctById(d.payAcct)?`・從${esc(acctName(d.payAcct))}繳`:''}</div></div>
         <div class="bal" style="color:${rem>0?'var(--bad)':'var(--ok)'}">${rem>0?'還欠 '+money(rem):'$0'}</div>
         <div style="width:100%"><div class="bar" style="grid-template-columns:1fr 52px;cursor:default;margin:2px 0"><div class="b"><i style="width:${pct}%;background:var(--ok)"></i></div><div class="v small">${pct}%</div></div></div>
@@ -1474,6 +1474,9 @@ function renderDebts(){
     <details style="margin-top:10px"><summary>➕ 新增貸款／分期／其他債務</summary><div class="grid" style="margin-top:8px">
       <div><label class="f">種類</label><select id="nlSub">${subOpts('loan')}</select></div>
       <div><label class="f">名稱</label><input type="text" id="nlName" maxlength="20" placeholder="例如：車貸、手機分期"></div>
+      <div><label class="f">原始借款總額（選填）</label><input type="number" id="nlOrig" inputmode="decimal" placeholder="例如：1500000" oninput="loanSync('#nl')"></div>
+      <div><label class="f">已經還了多少（選填）</label><input type="number" id="nlPaid" inputmode="decimal" placeholder="例如：180000" oninput="loanSync('#nl')"></div>
+      <div style="grid-column:1/-1" class="small muted">填了「總額」和「已還」，下面的「還欠多少」會自動算（總額 − 已還）；只想填還欠多少也可以。</div>
       <div><label class="f">目前還欠多少</label><input type="number" id="nlInit" inputmode="decimal" placeholder="例如：320000"></div>
       <div><label class="f">每月還多少（選填）</label><input type="number" id="nlMon" inputmode="decimal" placeholder="例如：5000"></div>
       <div><label class="f">每月幾號繳（選填）</label><input type="number" id="nlDue" inputmode="numeric" placeholder="例如：15"></div>
@@ -1490,14 +1493,16 @@ function renderDebts(){
 }
 const LOAN_SUB={loan:'🏦 貸款',inst:'📱 分期付款',other:'🗂️ 其他債務'};
 function subOpts(sel){return Object.entries(LOAN_SUB).map(([k,n])=>`<option value="${k}" ${k===sel?'selected':''}>${n}</option>`).join('');}
+function loanSync(pre){ const o=Number($(pre+'Orig').value), q=Number($(pre+'Paid').value); if(o>0&&q>=0&&o>q) $(pre+'Init').value=Math.round((o-q)*100)/100; }
 function readLoanForm(pre){
   const g=s=>$(pre+s), name=g('Name').value.trim(), init=parseInit(g('Init').value), mon=parseInit(g('Mon').value), dv=g('Due').value.trim(), acct=g('Acct').value;
   if(!name){alert('請填寫名稱');return null;} if(/\d/.test(name)){alert('名稱裡不要有數字（會跟金額搞混），例如「車貸」「手機分期」');return null;}
   if(/領|轉|加值|\+值|借|還/.test(name)){alert('名稱裡不能有「領、轉、加值、借、還」這些字，小帳會判斷錯');return null;}
   if(Number.isNaN(init)||!(init>0)){alert('「目前還欠多少」要是大於 0 的數字');return null;}
   if(Number.isNaN(mon)||mon<0){alert('「每月還多少」要是數字或空白');return null;}
+  const orig=Math.max(0,Number(g('Orig').value)||0); if(orig>0&&orig<init){alert('「原始借款總額」不能比還欠的少，請檢查總額和已還有沒有填反');return null;}
   if(dv&&!dayOk(dv)){alert('繳款日要是 1 到 31 的數字，或空白');return null;}
-  return {name,init,monthly:mon,dueDay:dayOk(dv),payAcct:acct,sub:g('Sub').value};
+  return {name,init,orig,monthly:mon,dueDay:dayOk(dv),payAcct:acct,sub:g('Sub').value};
 }
 function loanNameTaken(name,selfId){ return S.debts.some(d=>d.id!==selfId&&d.name.toLowerCase()===name.toLowerCase()); }
 function addLoan(){
@@ -1509,6 +1514,9 @@ function editLoan(id){
   m.innerHTML=`<div class="box"><h2 style="margin:0 0 10px;font-size:calc(17px*var(--fs))">修改「${esc(d.name)}」</h2><div class="grid">
     <div><label class="f">種類</label><select id="elSub">${subOpts(d.sub)}</select></div>
     <div><label class="f">名稱</label><input type="text" id="elName" maxlength="20" value="${esc(d.name)}"></div>
+    <div><label class="f">原始借款總額（選填）</label><input type="number" id="elOrig" inputmode="decimal" value="${d.orig||''}" oninput="loanSync('#el')"></div>
+    <div><label class="f">已經還了多少（用本程式之前，選填）</label><input type="number" id="elPaid" inputmode="decimal" value="${d.orig>d.init?Math.round((d.orig-d.init)*100)/100:''}" oninput="loanSync('#el')"></div>
+    <div style="grid-column:1/-1" class="small muted">填了「總額」和「已還」，下面的「建立時還欠多少」會自動算（總額 − 已還）。之後每一筆還款會再往下扣，卡片上的「已還」＝總額 − 現在還欠。</div>
     <div><label class="f">建立時還欠多少</label><input type="number" id="elInit" inputmode="decimal" value="${esc(d.init)}"></div>
     <div><label class="f">每月還多少（選填）</label><input type="number" id="elMon" inputmode="decimal" value="${d.monthly||''}"></div>
     <div><label class="f">每月幾號繳（選填）</label><input type="number" id="elDue" inputmode="numeric" value="${d.dueDay||''}"></div>
@@ -2129,7 +2137,7 @@ const GUIDES={
    `<p><b>淨資產＝所有帳戶的錢 − 還欠的錢</b>。下面的長條圖是每個月底的淨資產，每還一期，紅色會慢慢變短。</p>`)]},
  debts:{t:'負債使用說明',steps:()=>[
   gStep(1,'看還剩多少',gC(gR(`<span>🏦</span><b style="flex:1">元大</b><b style="color:var(--bad)">還欠 $644,754</b>`)+gR(`<span class="gx-s" style="flex:1">每月 $9,769・剩約 66 期</span>`)+`<div class="prog" style="margin:0"><i style="width:21%"></i></div>`),
-   `<p>每筆貸款、分期會顯示：還欠多少、每月繳多少、還剩幾期、下次繳款日。綠色長條是已還的比例。</p>`),
+   `<p>每筆貸款、分期會顯示：還欠多少、每月繳多少、還剩幾期、下次繳款日。綠色長條是已還的比例。</p><p><b>原始金額、已還怎麼算？</b>新增或修改時填「<b>原始借款總額</b>」和「<b>已經還了多少</b>（用本程式之前還的）」，下面的「還欠多少」會自動＝總額 − 已還；之後每一筆還款再往下扣。卡片上的「已還」＝總額 − 現在還欠。如果卡片出現紅字「原始金額比還欠少」，就是總額和已還填反或少打了。</p>`),
   gStep(2,'還款怎麼記',gR(`${gB('🧾 繳費狀態')}<span>→</span>${gB('完成',{dk:1,hl:1,n:1})}`)+gC(gR(`${gIn('還元大9769',1)}${gB('記',{pr:1,n:2})}`)),
    `<p>設了每月固定還款的，到「繳費狀態」按「完成」${gN(1)}就好。</p><p>臨時多還，在首頁打「還元大9769」${gN(2)}。還款<b>算支出</b>，負債會自動減少。</p>`),
   gStep(3,'新增、修改、看明細',gR(`${gB('明細',{n:1})}${gB('修改',{n:2})}${gB('刪除',{rd:1})}`)+gR(gB('➕ 新增貸款／分期',{hl:1,n:3})),
