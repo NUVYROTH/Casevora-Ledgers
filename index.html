@@ -2210,9 +2210,9 @@ const GUIDES={
   gStep(5,'背景圖與透明度',gC(gR(`${gB('上傳圖片',{n:1})}${gIn('兩個都套用（滿版） ▾')}`)+gR(`<span class="gx-s" style="flex:1">背景淡化</span><span class="gx-s">20%</span>`)+gR(`<span class="gx-s" style="flex:1">卡片透明度</span><span class="gx-s">40%</span>`),'🖼️ 背景圖'),
    `<p>按「上傳圖片」${gN(1)}換背景，可以選「滿版」（上面橫幅和整頁接成同一張）、「整頁背景」或「頂部橫幅」。</p><ul><li><b>背景淡化</b>：越低，背景越清楚。</li><li><b>卡片透明度</b>（最高 70%）：越高，越看得到背景。</li></ul><p>字看不清楚時，把「背景淡化」往右拉一點。</p>`),
   gStep(6,'資料存在哪裡',gC(gR(`<span>🔒</span><b>本機儲存 · 僅在此裝置此瀏覽器有效</b>`)),
-   `<p>資料只存在這台電腦、這個瀏覽器，不會上傳、不會同步。換瀏覽器、無痕視窗都看不到；清除瀏覽資料會讓資料消失。<b>安裝成手機 App 後，App 和原本的網頁也是各存各的，不會連動。</b></p>`),
+   `<p>資料只存在這台電腦、這個瀏覽器，不會上傳、不會同步。換瀏覽器、無痕視窗都看不到；清除瀏覽資料會讓資料消失。<b>安裝成手機 App 後：iPhone 的 App 和原本的網頁各存各的、不會連動；Android 用 Chrome 安裝的通常共用同一份。</b></p>`),
   gStep(7,'安裝成手機 App',gC(gR(`<span>📲</span><b style="flex:1">安裝成手機 App</b>${gB('加入主畫面',{pr:1,n:1})}`)),
-   `<p>設定頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>⚠️ <b>原本網頁裡的資料，App 不會連動</b>：App 和網頁各有一份自己的資料，不會自動同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`)]}
+   `<p>設定頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>🍎 <b>iPhone：原本網頁裡的資料，App 不會連動</b>。App 和網頁各存各的、不會同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。</p><p>🤖 <b>Android（Chrome）：通常是同一份資料</b>，原本的帳裝完就在，不用搬，在 App 或網頁記的都會一起出現。如果是用別的瀏覽器（例如 Samsung Internet）裝的，或 App 裡找不到原本的帳，就照 iPhone 的方式備份再還原。因為是同一份，清除 Chrome 網站資料會讓 App 的資料一起消失。</p><p>備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`)]}
 };
 const GUIDE_KEY='casevoraXiaozhang_guide_';
 function guideBox(k){ const g=GUIDES[k]; if(!g) return ''; let open=false; try{ open=localStorage.getItem(GUIDE_KEY+k)==='1'; }catch(e){}
@@ -3259,13 +3259,15 @@ const isApp=()=>{ try{ return matchMedia('(display-mode: standalone)').matches||
 async function installApp(){ if(!BIP){ flash('請照下面的步驟，用瀏覽器選單安裝'); return; } BIP.prompt(); try{ await BIP.userChoice; }catch(e){} BIP=null; if(page==='settings') renderSettings(); }
 function installCardHTML(){ const app=isApp(), ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
   if(app) return `<div class="card"><h2>📲 手機 App</h2><div class="small">✅ 你現在就是在「主畫面 App」裡使用。資料只存在這支手機的這個 App，<b>換手機或刪掉 App 資料就沒了</b>，請定期到下面「下載備份」。</div></div>`;
+  const noteIos=`<div class="notice small" style="margin-top:10px">🍎 <b>iPhone：主畫面 App 和原本的網頁資料是分開的，不會連動、不會同步</b>。原本在網頁（Safari）記的帳，App 裡看不到；之後在 App 記的，網頁也看不到。要把舊資料搬進 App：<br>① 先在<b>網頁</b>按下面「下載備份」，把備份檔存到手機的「檔案」或雲端；<br>② 開<b>主畫面 App</b> → 設定 →「從備份還原」→ 選那個檔。<br>搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。備份檔裡有薪資、負債，<b>不要傳給別人</b>。</div>`,
+    noteAnd=`<div class="notice small" style="margin-top:10px">🤖 <b>Android：用 Chrome 安裝的 App，通常和 Chrome 網頁共用同一份資料</b>。原本記的帳裝完就在，不用搬，兩邊是同一份（不是兩份）。但如果你是用 Samsung Internet 或別的瀏覽器安裝、或在 App 裡找不到原本的帳，就先在原本的瀏覽器「下載備份」，再開 App →「從備份還原」。<br>⚠️ 因為是同一份，<b>清除 Chrome 的網站資料，App 的資料也會一起消失</b>，備份請照常定期做；備份檔有薪資，不要傳給別人。</div>`;
   return `<div class="card"><h2>📲 安裝成手機 App</h2><div class="small muted" style="margin-bottom:8px">加到主畫面後，會像 App 一樣有圖示、全螢幕開啟，沒網路也能記帳（匯入 Excel 需要網路）。不用下載、不用付費。</div>
     ${BIP?`<button class="primary" onclick="installApp()">📲 一鍵安裝到這支手機</button>`:''}
     <details style="margin-top:8px" ${ios?'open':''}><summary class="small"><b>🍎 iPhone（用 Safari 開）</b></summary><ol class="small" style="padding-left:20px;margin:6px 0">
       <li>用 <b>Safari</b> 打開這個網站（不是 LINE 或 Chrome 裡的瀏覽器）。</li><li>按下面中間的<b>分享</b>鈕（方框＋向上箭頭，有的在「⋯」裡）。</li><li>往下滑，按<b>「加入主畫面」</b>，再按「新增」。</li></ol></details>
     <details style="margin-top:6px" ${ios?'':'open'}><summary class="small"><b>🤖 Android（用 Chrome 開）</b></summary><ol class="small" style="padding-left:20px;margin:6px 0">
       <li>用 <b>Chrome</b> 打開這個網站。</li><li>按右上角<b>「⋮」</b>。</li><li>按<b>「安裝應用程式」</b>（或「加到主畫面」），再按「安裝」。</li></ol></details>
-    <div class="notice small" style="margin-top:10px">⚠️ <b>主畫面 App 和原本的網頁資料是分開的，不會連動、不會同步</b>（iPhone 尤其明顯）。原本在網頁（瀏覽器）裡記的帳，App 裡看不到；之後在 App 記的，網頁也看不到。要把舊資料搬進 App，請這樣做：<br>① 先在<b>瀏覽器</b>裡按下面「下載備份」，把備份檔存到手機的「檔案」或雲端；<br>② 開<b>主畫面 App</b> → 設定 → 「從備份還原」→ 選那個檔。<br>備份檔裡有薪資、負債，<b>不要傳給別人</b>。搬好、確認資料都在，再刪瀏覽器裡的舊資料。</div></div>`; }
+    ${ios?noteIos:/Android/i.test(navigator.userAgent)?noteAnd:noteAnd+noteIos}`; }
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)) window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 </script>
 </body>
