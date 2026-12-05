@@ -60,6 +60,7 @@ button.danger{color:var(--bad);border-color:#efb9b5}
 button:disabled{opacity:.45;cursor:not-allowed}
 input[type=text],input[type=search],input[type=date],input[type=month],input[type=number],select,textarea{width:100%;padding:9px 12px;border:2px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand)}
+select{line-height:1.6;height:auto;min-height:calc(46px*var(--fs));text-overflow:ellipsis}
 label.f{display:block;font-size:calc(13px*var(--fs));color:var(--muted);margin-bottom:4px;font-weight:700}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
@@ -83,7 +84,7 @@ label.f{display:block;font-size:calc(13px*var(--fs));color:var(--muted);margin-b
 .rec .am{font-weight:800;white-space:nowrap}
 .rec .am.in{color:var(--ok)} .rec .am.out{color:var(--bad)} .rec .am.mv{color:var(--info)}
 .paysel{display:flex;gap:8px;align-items:center;margin-top:8px}
-.paysel select{width:auto;max-width:60%;padding:6px 10px}
+.paysel select{width:auto;max-width:60%;padding:9px 12px}
 .acc{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
 .acc:last-child{border-bottom:0}
 .acc .ic{font-size:calc(26px*var(--fs));width:38px;text-align:center;flex:none}
