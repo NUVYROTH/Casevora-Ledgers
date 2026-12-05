@@ -48,6 +48,7 @@ main{max-width:760px;margin:0 auto;padding:6px 16px 90px}
 nav{display:flex;gap:8px;overflow-x:auto;margin:0;padding:4px 0 6px;scrollbar-width:none}
 nav::-webkit-scrollbar{display:none}
 nav button{flex:none;border-radius:999px;padding:8px 14px;font-weight:700;white-space:nowrap}
+@media (max-width:899px){nav{margin:0 -16px;padding:4px 16px 6px;scroll-padding:0 16px}nav::after{content:'';flex:none;width:8px}}
 nav button.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .card{background:rgba(var(--card-rgb),var(--cardA));border:2px solid var(--line);border-radius:20px;padding:16px 18px;margin-bottom:14px;box-shadow:0 3px 10px rgba(var(--shadow),.07)}
 .card h2{margin:0 0 10px;font-size:calc(17px*var(--fs))}
