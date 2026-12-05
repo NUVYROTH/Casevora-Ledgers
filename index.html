@@ -2057,7 +2057,7 @@ const GUIDES={
   gStep(2,'像聊天一樣記帳',gC(gR(`${gIn('午餐120 LINE Pay',1)}${gB('記',{pr:1,n:1})}`)+gR(`<span class="gx-s">付款方式</span>${gIn('💵 現金 ▾')}`)),
    `<p>打一句話，按「記」${gN(1)}或 Enter 就好。</p><ul><li><b>花錢</b>：早餐65、午餐120 LINE Pay</li><li><b>防重複</b>：同一天記了項目和金額都一樣的，會先問你是不是重複；真的又吃一次可以按確定，或改個名字（例：晚餐120）。</li><li><b>收錢</b>：薪水50000 薪資帳戶、加班費5111</li><li><b>領錢放身上</b>：薪資帳戶領1000（銀行轉到身上，不算花掉）</li><li><b>加班／請假</b>：平日加班2H、休息加班8H、事假4H → 記到「⏱️ 加班與請假」</li></ul><p class="small muted">沒說日期就記今天；沒說付款方式就算現金。</p>`),
   gStep(3,'常用語一鍵記',gC(gR(`${gIn('平日加班')}${gB('⭐ 加入常用',{hl:1,n:1})}`)+gR(`<span class="gx-chip">吃飯 ×</span><span class="gx-chip">平日加班 ×</span><span class="gx-chip">休息加班 ×</span>${gN(2)}`)),
-   `<p>點常用語${gN(2)}會放進輸入框，<b>接著打金額或時數</b>（點「吃飯」再打 120；點「平日加班」再打 2），按「記」。</p><p><b>要記別天的？</b>先在輸入框打日期（例：12/3），再點常用語，日期會留著，不會被洗掉（點「吃飯」→「12/3 吃飯」，再打金額）。</p><p>常打的字先打好，按「⭐ 加入常用」${gN(1)}；按 × 刪除；改字、排順序到「⭐ 常用選項」。</p>`),
+   `<p>點常用語${gN(2)}會放進輸入框，<b>接著打金額或時數</b>（點「吃飯」再打 120；點「平日加班」再打 2），按「記」。</p><p><b>要記別天的？</b>先在輸入框打日期（例：12/3），再點常用語，日期會留著，不會被洗掉（點「吃飯」→「12/3 吃飯」，再打金額）。</p><p><b>金額每次不一樣？</b>先打日期和金額（例：「12/3 70」或「12/3吃飯70」），再點常用語「吃飯」，會變成「12/3 吃飯 70」<b>直接記好</b>；常用語自己帶的數字（例：「吃飯100」）會被你打的金額換掉。</p><p>常打的字先打好，按「⭐ 加入常用」${gN(1)}；按 × 刪除；改字、排順序到「⭐ 常用選項」。</p>`),
   gStep(4,'🍙 本月生活費',gC(gR(`<span style="flex:1">已花費</span><b>$1,000 / $5,000</b>`)+gR(`<span style="flex:1">👛 身上現金</span><b>$1,000</b>`)+gR(`<b style="flex:1">✨ 本月還可以用</b><b style="color:#b45309">$1,000</b>`)+`<div class="gx-s" style="color:#8a5a00">預算還剩 $4,000，但身上只有 $1,000</div>`),
    `<ul><li><b>分類預算</b>：按「改預算」可以另外設餐飲、交通…的上限；用到 <b>70% 黃色提醒、90% 橘色注意、100% 紅色超支</b>，記帳當下也會跳提醒。</li><li><b>已花費</b>：這個月吃飯、交通、生活用品等花了多少（房租、帳單、還款不算）。</li><li><b>本月還可以用</b>：預算還剩多少；<b>身上的錢比較少時，以身上的錢為準</b>。</li><li>需要用到完整預算，從帳戶領出來（打「薪資帳戶領3000」），「還可以用」就會變回預算的數字。</li></ul><p>按「改預算」可以改每個月的生活費。</p>`),
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
@@ -2235,8 +2235,10 @@ function keepDate(v){ v=String(v||''); let m=v.match(/今天|昨天/); if(m) ret
   m=v.match(/(\d{4})[\/.\-](\d{1,2})[\/.\-](\d{1,2})/); if(m&&validYMD(+m[1],+m[2],+m[3])) return m[0];
   m=v.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日號]?/); if(m&&validYMD(2000,+m[1],+m[2])) return m[0].replace(/\s+/g,'');
   m=v.match(/(?<![\d.\/])(\d{1,2})\/(\d{1,2})(?![\d.\/])/); if(m&&validYMD(2000,+m[1],+m[2])) return m[0]; return ''; }
-function usePhrase(i){ const t=S.phrases[i]; if(!t) return; const inp=$('#qin'); if(!inp) return; const d=t.includes(keepDate(t)||'\u0000')?'':keepDate(inp.value), full=(d?d+' ':'')+t; inp.value=full;
-  if(/\d/.test(t)){ quickAdd(); } else { inp.focus(); inp.setSelectionRange(full.length,full.length); flash((d?`日期「${d}」留著了，`:'')+(/加班|假$/.test(t)?'接著打時數（例：2），再按「記」':'接著打金額，再按「記」')); } }
+/* 輸入框裡已經打的金額（拿掉日期之後的最後一個數字）：按常用語時也留著，直接記帳 */
+function keepAmt(v,d){ const r=String(v||'').replace(d||'\u0000',' ').replace(/(\d),(?=\d{3})/g,'$1'), n=[...r.matchAll(/\d+(?:\.\d+)?/g)]; return n.length?n[n.length-1][0]:''; }
+function usePhrase(i){ const t=S.phrases[i]; if(!t) return; const inp=$('#qin'); if(!inp) return; const d=t.includes(keepDate(t)||'\u0000')?'':keepDate(inp.value), amt=keepAmt(inp.value,d), base=t.replace(/\s*\d+(?:\.\d+)?\s*$/,'').trim(), full=(d?d+' ':'')+(amt&&base?base+' '+amt:t); inp.value=full;
+  if(/\d/.test(full)){ quickAdd(); } else { inp.focus(); inp.setSelectionRange(full.length,full.length); flash((d?`日期「${d}」留著了，`:'')+(/加班|假$/.test(t)?'接著打時數（例：2），再按「記」':'接著打金額，再按「記」')); } }
 function addPhrase(){ const inp=$('#qin'), v=(inp?inp.value:'').trim().slice(0,30); if(!v){ flash('先在輸入框打字，再按「加入常用」'); if(inp) inp.focus(); return; }
   if(S.phrases.includes(v)){ flash('已經是常用語了'); return; } if(S.phrases.length>=40){ alert('常用語最多 40 個，請先刪掉一些。'); return; }
   const o=JSON.stringify(S.phrases); S.phrases.push(v); if(!persist()){ S.phrases=JSON.parse(o); return; } const keep=inp.value; rerender(); if($('#qin')) $('#qin').value=keep; flash(`已加入常用：${v}`); }
