@@ -84,13 +84,10 @@ label.f{display:block;font-size:calc(13px*var(--fs));color:var(--muted);margin-b
 .rec .am{font-weight:800;white-space:nowrap}
 .rec .am.in{color:var(--ok)} .rec .am.out{color:var(--bad)} .rec .am.mv{color:var(--info)}
 .paysel{display:flex;gap:8px;align-items:center;margin-top:8px}
-html.qmode #side,html.qmode #nav,html.qmode #phead,html.qmode #hd{display:none!important}
-html.qmode main{margin:0 auto!important;max-width:520px;padding:8px 12px 40px!important}
-html.qmode .qm,html.qmode .qmwrap .card{padding:12px 14px;margin-bottom:10px}
-html.qmode .qmwrap h2{margin:0 0 8px}
-@media (min-width:900px){.qmlink{display:none}}
+html.qmode #side,html.qmode #nav,html.qmode #phead{display:none!important}
+html.qmode main{margin:0 auto!important;max-width:640px;padding:12px 16px 60px!important}
 html.qmode #app>*:not(.qmwrap){display:none!important}
-.qm #qin{font-size:max(17px,calc(17px*var(--fs)));padding:9px 12px}
+.qm #qin{font-size:max(20px,calc(20px*var(--fs)));padding:14px 14px}
 .qm .phr{margin-top:10px}
 .paysel select{width:auto;max-width:60%;padding:9px 12px}
 .acc{display:flex;gap:10px;align-items:center;padding:10px 4px;border-bottom:1px dashed var(--line);flex-wrap:wrap}
@@ -1033,19 +1030,19 @@ function pctChg(cur,prev,goodUp){ if(!prev) return cur?'上月 $0':'和上月一
 function kpi(t,v,sub,ic,c,cs,full,cls,click){ return `<div class="kpi ${cls||''} ${click?'click':''}" style="--c:${c};--cs:${cs}" ${click?`onclick="${click}" role="button" tabindex="0" onkeydown="if(event.key==='Enter')this.click()" title="點一下看明細"`:''}><div class="t">${t}</div><div class="v" title="${esc(full||'')}">${v}</div><div class="s">${sub}</div><div class="i">${ic}</div></div>`; }
 function billHead(){ return `<div class="brow bhead"><div class="cn">項目名稱</div><div class="ca">金額</div><div class="cs">狀態</div><div class="cd">期限</div><div class="cf">附件</div><div class="cx"></div></div>`; }
 let QM=false;
-function enterQM(){ if(window.innerWidth>=900){ go('home'); const i=$('#qin'); if(i) i.focus(); return; } QM=true; document.documentElement.classList.add('qmode'); renderHome(); window.scrollTo(0,0); }
+function enterQM(){ QM=true; document.documentElement.classList.add('qmode'); renderHome(); window.scrollTo(0,0); }
 function leaveQM(){ QM=false; document.documentElement.classList.remove('qmode'); go('home'); }
 function renderQM(){
   page='home';
-  const recent=sortRecs(live()).slice(0,3);
+  const recent=sortRecs(live()).slice(0,5);
   $('#app').innerHTML=`<div class="qmwrap"><div class="card qm"><h2>⚡ 快速記帳</h2>
     <div class="quick"><input type="text" id="qin" placeholder="例如：吃飯100" autocomplete="off" enterkeyhint="done" onkeydown="if(event.key==='Enter')quickAdd()"><button class="primary" onclick="quickAdd()">記</button></div>
     <div class="paysel"><label class="f" for="paySel" style="margin:0">付款方式</label><select id="paySel" onchange="this.dataset.t='1'">${acctOpts('cash')}</select></div>
     <div class="phr">${S.phrases.map((t,i)=>`<span class="chip"><button onclick="usePhrase(${i})" title="點一下就記">${esc(t)}</button></span>`).join('')}</div>
     <div id="askBox"></div></div>
-    <div class="card"><h2>🧾 剛剛記的</h2>${recent.length?recent.map(recRow).join(''):'<div class="empty">還沒有紀錄</div>'}</div>
+    <div class="card"><h2>🧾 最近記的</h2>${recent.length?recent.map(recRow).join(''):'<div class="empty">還沒有紀錄</div>'}</div>
     <button onclick="leaveQM()" style="width:100%">🏠 回到完整 App</button>
-    <div class="muted small" style="margin-top:4px">⚠️ 資料只在這支手機，記得定期下載備份。</div></div>`;
+    <div class="muted small" style="margin-top:8px">⚠️ 資料只存在這支手機的這個瀏覽器，記得定期到「設定」下載備份。</div></div>`;
   setTimeout(()=>{ const i=$('#qin'); if(i) i.focus(); },80);
 }
 function renderHome(){
@@ -1069,7 +1066,7 @@ function renderHome(){
       <div class="quick"><input type="text" id="qin" placeholder="例如：吃飯100" onkeydown="if(event.key==='Enter')quickAdd()"><button class="primary" onclick="quickAdd()">記</button></div>
       <div class="paysel"><label class="f" for="paySel" style="margin:0">付款方式</label><select id="paySel" onchange="this.dataset.t='1'">${acctOpts('cash')}</select><button class="addph" onclick="addPhrase()" title="把輸入框裡的字存成常用語">⭐ 加入常用</button></div>
       <div class="phr">${S.phrases.map((t,i)=>`<span class="chip"><button onclick="usePhrase(${i})" title="點一下就記">${esc(t)}</button><a href="#" onclick="delPhrase(${i});return false" title="刪除這個常用語" aria-label="刪除 ${esc(t)}">×</a></span>`).join('')}<a href="#" class="small" onclick="optsFrom='home';go('opts');return false" style="color:var(--brand-d);font-weight:700">編輯</a></div>
-      <div class="muted small" style="margin-top:6px">試試看：早餐65、午餐120 LINE Pay、薪水50000 台新、悠遊卡加值500、<b>平日加班2H</b>、<b>事假4H</b>　（沒說日期就記今天；沒說付款方式就算現金）<span class="qmlink">　<a href="#" onclick="enterQM();return false"><b>⚡ 極簡模式</b></a></span></div></div>
+      <div class="muted small" style="margin-top:6px">試試看：早餐65、午餐120 LINE Pay、薪水50000 台新、悠遊卡加值500、<b>平日加班2H</b>、<b>事假4H</b>　（沒說日期就記今天；沒說付款方式就算現金）　<a href="#" onclick="enterQM();return false"><b>⚡ 極簡模式</b></a></div></div>
     <div class="o2">${dueReminders()}${recurCard()}</div>
     <div class="o3">${S.acctInitDone?'':`<div class="card ask"><div style="font-weight:700">💡 先告訴小帳：每個帳戶現在有多少錢？</div><div class="small muted" style="margin:4px 0 10px">輸入起始餘額後，小帳才能幫你算出每個帳戶還剩多少。</div>
       <div class="row"><button class="primary" onclick="balModal()">去輸入</button><button onclick="S.acctInitDone=true;persist();renderHome()">先不用</button></div></div>`}</div>
@@ -2090,7 +2087,7 @@ const GUIDES={
   gStep(2,'像聊天一樣記帳',gC(gR(`${gIn('午餐120 LINE Pay',1)}${gB('記',{pr:1,n:1})}`)+gR(`<span class="gx-s">付款方式</span>${gIn('💵 現金 ▾')}`)),
    `<p>打一句話，按「記」${gN(1)}或 Enter 就好。</p><ul><li><b>花錢</b>：早餐65、午餐120 LINE Pay</li><li><b>防重複</b>：同一天記了項目和金額都一樣的，會先問你是不是重複；真的又吃一次可以按確定，或改個名字（例：晚餐120）。</li><li><b>收錢</b>：薪水50000 薪資帳戶、加班費5111</li><li><b>領錢放身上</b>：薪資帳戶領1000（銀行轉到身上，不算花掉）</li><li><b>加班／請假</b>：平日加班2H、休息加班8H、事假4H → 記到「⏱️ 加班與請假」</li></ul><p class="small muted">沒說日期就記今天；沒說付款方式就算現金。</p>`),
   gStep(3,'常用語一鍵記',gC(gR(`${gIn('平日加班')}${gB('⭐ 加入常用',{hl:1,n:1})}`)+gR(`<span class="gx-chip">吃飯 ×</span><span class="gx-chip">平日加班 ×</span><span class="gx-chip">休息加班 ×</span>${gN(2)}`)),
-   `<p>點常用語${gN(2)}會放進輸入框，<b>接著打金額或時數</b>（點「吃飯」再打 120；點「平日加班」再打 2），按「記」。</p><p><b>要記別天的？</b>先在輸入框打日期（例：12/3），再點常用語，日期會留著，不會被洗掉（點「吃飯」→「12/3 吃飯」，再打金額）。</p><p><b>金額每次不一樣？</b>先打日期和金額（例：「12/3 70」或「12/3吃飯70」），再點常用語「吃飯」，會變成「12/3 吃飯 70」<b>直接記好</b>；常用語自己帶的數字（例：「吃飯100」）會被你打的金額換掉。</p><p>⚡ <b>只想快速記一筆？（手機版專用，電腦版用不到）</b>按輸入框下面的「⚡ 極簡模式」（或長按桌面圖示選「快速記帳」），畫面只剩輸入框、付款方式、常用語和最近 3 筆，記完可以馬上打下一筆；按「🏠 回到完整 App」回來。</p><p>常打的字先打好，按「⭐ 加入常用」${gN(1)}；按 × 刪除；改字、排順序到「⭐ 常用選項」。</p>`),
+   `<p>點常用語${gN(2)}會放進輸入框，<b>接著打金額或時數</b>（點「吃飯」再打 120；點「平日加班」再打 2），按「記」。</p><p><b>要記別天的？</b>先在輸入框打日期（例：12/3），再點常用語，日期會留著，不會被洗掉（點「吃飯」→「12/3 吃飯」，再打金額）。</p><p><b>金額每次不一樣？</b>先打日期和金額（例：「12/3 70」或「12/3吃飯70」），再點常用語「吃飯」，會變成「12/3 吃飯 70」<b>直接記好</b>；常用語自己帶的數字（例：「吃飯100」）會被你打的金額換掉。</p><p>⚡ <b>只想快速記一筆？</b>按輸入框下面的「⚡ 極簡模式」（或長按桌面圖示選「快速記帳」），畫面只剩輸入框、付款方式、常用語和最近 5 筆，記完可以馬上打下一筆；按「🏠 回到完整 App」回來。</p><p>常打的字先打好，按「⭐ 加入常用」${gN(1)}；按 × 刪除；改字、排順序到「⭐ 常用選項」。</p>`),
   gStep(4,'🍙 本月生活費',gC(gR(`<span style="flex:1">已花費</span><b>$1,000 / $5,000</b>`)+gR(`<span style="flex:1">👛 身上現金</span><b>$1,000</b>`)+gR(`<b style="flex:1">✨ 本月還可以用</b><b style="color:#b45309">$1,000</b>`)+`<div class="gx-s" style="color:#8a5a00">預算還剩 $4,000，但身上只有 $1,000</div>`),
    `<ul><li><b>分類預算</b>：按「改預算」可以另外設餐飲、交通…的上限；用到 <b>70% 黃色提醒、90% 橘色注意、100% 紅色超支</b>，記帳當下也會跳提醒。</li><li><b>已花費</b>：這個月吃飯、交通、生活用品等花了多少（房租、帳單、還款不算）。</li><li><b>本月還可以用</b>：預算還剩多少；<b>身上的錢比較少時，以身上的錢為準</b>。</li><li>需要用到完整預算，從帳戶領出來（打「薪資帳戶領3000」），「還可以用」就會變回預算的數字。</li></ul><p>按「改預算」可以改每個月的生活費。</p>`),
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
@@ -2239,7 +2236,7 @@ const GUIDES={
   gStep(6,'資料存在哪裡',gC(gR(`<span>🔒</span><b>本機儲存 · 僅在此裝置此瀏覽器有效</b>`)),
    `<p>資料只存在這台電腦、這個瀏覽器，不會上傳、不會同步。換瀏覽器、無痕視窗都看不到；清除瀏覽資料會讓資料消失。<b>安裝成手機 App 後：iPhone 的 App 和原本的網頁各存各的、不會連動；Android 用 Chrome 安裝的通常共用同一份。</b></p>`),
   gStep(7,'安裝成手機 App',gC(gR(`<span>📲</span><b style="flex:1">安裝成手機 App</b>${gB('加入主畫面',{pr:1,n:1})}`)),
-   `<p>設定頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>🍎 <b>iPhone：原本網頁裡的資料，App 不會連動</b>。App 和網頁各存各的、不會同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。</p><p>🤖 <b>Android（Chrome）：通常是同一份資料</b>，原本的帳裝完就在，不用搬，在 App 或網頁記的都會一起出現。如果是用別的瀏覽器（例如 Samsung Internet）裝的，或 App 裡找不到原本的帳，就照 iPhone 的方式備份再還原。因為是同一份，清除 Chrome 網站資料會讓 App 的資料一起消失。</p><p>⚡ <b>長按桌面的記帳幫手圖示（Android Chrome）</b>，會跳出捷徑：快速記帳、繳費狀態、行事曆與月結表、加班與請假，點一下直接開到那一頁；快速記帳會直接開成「極簡模式」：只有輸入框、常用語和最近 3 筆，打「午餐120」按「記」就好。這是網頁能做到最接近桌面小工具的方式（網頁做不出真正的小工具）。有的手機桌面不支援長按捷徑，那就用「加入主畫面」的方式，再多放一個圖示。</p><p>備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`)]}
+   `<p>設定頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>🍎 <b>iPhone：原本網頁裡的資料，App 不會連動</b>。App 和網頁各存各的、不會同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。</p><p>🤖 <b>Android（Chrome）：通常是同一份資料</b>，原本的帳裝完就在，不用搬，在 App 或網頁記的都會一起出現。如果是用別的瀏覽器（例如 Samsung Internet）裝的，或 App 裡找不到原本的帳，就照 iPhone 的方式備份再還原。因為是同一份，清除 Chrome 網站資料會讓 App 的資料一起消失。</p><p>⚡ <b>長按桌面的記帳幫手圖示（Android Chrome）</b>，會跳出捷徑：快速記帳、繳費狀態、行事曆與月結表、加班與請假，點一下直接開到那一頁；快速記帳會直接開成「極簡模式」：只有輸入框、常用語和最近 5 筆，打「午餐120」按「記」就好。這是網頁能做到最接近桌面小工具的方式（網頁做不出真正的小工具）。有的手機桌面不支援長按捷徑，那就用「加入主畫面」的方式，再多放一個圖示。</p><p>備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`)]}
 };
 const GUIDE_KEY='casevoraXiaozhang_guide_';
 function guideBox(k){ const g=GUIDES[k]; if(!g) return ''; let open=false; try{ open=localStorage.getItem(GUIDE_KEY+k)==='1'; }catch(e){}
