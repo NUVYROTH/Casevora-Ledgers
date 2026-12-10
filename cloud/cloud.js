@@ -23,7 +23,7 @@
   const with10=(p)=>Promise.race([p,new Promise((_,no)=>setTimeout(()=>no(new Error('逾時')),10000))]);
   async function push(){ if(!C.col||C.busy||C.hold) return; C.busy=true; set('syncing'); const v0=C.ver;
     try{ const old=await with10(C.col.doc('meta').get()), om=old.exists?old.data():null;
-      const rs=split(JSON.stringify(R)), ss=split(JSON.stringify(S)), rev=Date.now();
+      const rs=split(JSON.stringify(R)), ss=split(JSON.stringify(Object.assign({},S,{bg:undefined}))), rev=Date.now();
       for(let i=0;i<rs.length;i++) await with10(C.col.doc(`d${rev}_r${i}`).set({t:rs[i]}));
       for(let i=0;i<ss.length;i++) await with10(C.col.doc(`d${rev}_s${i}`).set({t:ss[i]}));
       await with10(C.col.doc('meta').set({rev,dev:C.dev,nr:rs.length,ns:ss.length,n:R.length,ts:Date.now()}));
@@ -38,7 +38,7 @@
       if(rd.some(x=>!x.exists)||sd.some(x=>!x.exists)) throw new Error('雲端資料還沒寫完，稍後再試');
       const nr=JSON.parse(rd.map(x=>x.data().t).join('')), ns=JSON.parse(sd.map(x=>x.data().t).join(''));
       if(!Array.isArray(nr)) throw new Error('雲端資料格式不對');
-      R=nr; S=fixS(Object.assign(defaultS(),ns)); _persist(); C.rev=m.rev; C.last=m.ts||Date.now(); sm({rev:m.rev,dirty:false}); C.hold=false;
+      R=nr; { const keepBg=S&&S.bg; S=fixS(Object.assign(defaultS(),ns,keepBg?{bg:keepBg}:{})); } _persist(); C.rev=m.rev; C.last=m.ts||Date.now(); sm({rev:m.rev,dirty:false}); C.hold=false;
       try{ applyLook(); applyBg(); }catch(e){} try{ if(syncDebtRecur()) _persist(); }catch(e){}
       if(document.querySelector('.modal')) set('synced'); else { set('synced'); try{ go(page); }catch(e){} }
       return true; }

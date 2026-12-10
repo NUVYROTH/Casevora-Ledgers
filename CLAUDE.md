@@ -119,3 +119,4 @@
 - **12/10 claude.ai 雲端版**：另做一份發佈在 claude.ai 的版本（https://claude.ai/artifact/NDWbNxqtpmpmrpy8tG21tj ，私人），電腦手機用同一個 claude.ai 帳號開，資料自動同步（存在使用者自己的私人區 `data/users/<id>`，連擁有者都讀不到）。原始碼在 `cloud/`（`shim_head.js` 本機儲存退回記憶體＋下載改走 downloads、`cloud.js` 同步層、`build_artifact.py`）。重建：`python3 cloud/build_artifact.py <out/index.html>`，再用 Artifact 發佈（`capabilities {db:{},user:{},downloads:true}`，`files` 帶 `fonts/`）。GitHub 網站和雲端版資料是**兩份獨立的**；照片附件不同步；第一次要從舊網站下載備份，到雲端版匯入一次。GitHub Pages（main）不受影響。
 - **12/10（補）**：設定使用說明新增第 8 步「電腦手機連線（claude.ai 雲端版）」。雲端版網址固定不換：之後更新都用 Artifact 的 `url` 重新發佈同一個網址。
 - **12/10（雲端版修正）**：claude.ai 檢視器裡 `alert`／`confirm` 完全沒反應（confirm 直接當取消），所以雲端版「還原備份」按了沒動作。`cloud/shim_head.js` 把 alert 換成頁面內提示框、confirm 改成「8 秒內再按一次」，還原備份走專用確認框（`__askRestore`）。之後新增要確認的功能，在雲端版都要想到這點。
+- **12/10（雲端版）**：背景圖 `S.bg` 是「每台裝置各自的」，不進雲端（`cloud.js` 推上去時去掉 `bg`，拉下來時保留本機的）。要讓別的設定也各自獨立（例如字體大小），在同樣兩處加欄位。
