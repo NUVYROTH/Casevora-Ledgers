@@ -1048,9 +1048,11 @@ function overviewCard(open){ const cur=today().slice(0,7), b=balances(), db=debt
     return `<div class="ovr"><div class="cn"><b>${esc(d.name)}</b><div class="sb">還欠 ${money(rem)}${d.orig>0?`・已還 ${pct}%`:''}</div>${d.orig>0?`<div class="ovbar"><i style="width:${pct}%"></i></div>`:''}</div>${chip}</div>`; }).join(''):'';
   const gH=goals.length?`<div class="ovh">🎯 儲蓄目標<a href="#" onclick="go('savings');return false">儲蓄 →</a></div>`+goals.map(g=>{ const sv=goalSaved(g,b), pct=g.target>0?Math.max(0,Math.min(100,Math.round(sv/g.target*100))):0;
     return `<div class="ovr"><div class="cn"><b>${esc(g.name)}</b><div class="sb">${money(sv)} / ${money(g.target)}（${pct}%）${g.deadline?'・'+fmtMD(g.deadline)+'截止':''}</div><div class="ovbar"><i style="width:${pct}%"></i></div></div></div>`; }).join(''):'';
-  const bills=open.length?billHead()+open.slice(0,8).map(x=>billRowHTML(x,true)).join('')+(open.length>8?`<div class="muted small" style="margin-top:6px">還有 ${open.length-8} 筆，請到「繳費狀態」查看。</div>`:''):'<div class="empty">目前沒有要繳的 ✦</div>';
+  const handled=billRows(cur).filter(x=>x.st==='done'||x.st==='moved');
+  const bills=(open.length?billHead()+open.slice(0,8).map(x=>billRowHTML(x,true)).join('')+(open.length>8?`<div class="muted small" style="margin-top:6px">還有 ${open.length-8} 筆，請到「繳費狀態」查看。</div>`:''):'<div class="empty">目前沒有要繳的 ✦</div>')
+    +(handled.length?`<details class="fold" open style="margin-top:8px"><summary><b>✅ 本月已處理（${handled.length}）</b><span class="small muted">　已繳、已延後；按錯可以改回</span></summary><div style="margin-top:6px">${billHead()}${handled.map(x=>billRowHTML(x,true)).join('')}</div></details>`:'');
   return `<div class="card o6 billmini"><div class="row" style="margin-bottom:4px"><h2 style="margin:0">📌 本月總覽</h2><span class="spacer"></span><a href="#" onclick="CALV='ledger';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700">📒 月結表 →</a></div>
-    <div class="small muted">打勾和月結表是同一份，這裡按了，月結表也會跟著變。</div>
+    <div class="small muted">打勾和月結表是同一份：這裡按了月結表會跟著變，在月結表改了（打勾、取消、延後），這裡也會跟著變。</div>
     <div class="ovh">🧾 待處理繳費（${open.length}）<a href="#" onclick="go('bills');return false">看全部 →</a></div>${bills}${incH}${dbH}${gH}</div>`; }
 function renderHome(){
   page='home'; nav();
@@ -2107,7 +2109,7 @@ const GUIDES={
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
    `<ul><li><b>大字</b>：身上、銀行、電子支付全部加起來；有信用卡欠款會另外寫。</li><li><b>本月現金流</b>：這個月進來多少（薪水、加班費）、出去多少（花費、還款），淨多少。</li><li>點「看每個帳戶」看每一個帳戶；跟實際不一樣就按「填／校正」。</li></ul>`),
   gStep(6,'看懂上面四張卡',gR(`${gK('本月收入','$52,000','var(--ok)')}${gK('本月支出','$18,300','var(--bad)')}`)+gR(`${gK('還沒繳','$5,838','#e0a100')}${gK('淨資產','$12萬','var(--info)')}`),
-   `<ul><li><b>本月收入／支出</b>：這個月進來、花掉多少。</li><li><b>還沒繳</b>：到期還沒按「完成」的錢。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>，這裡打勾月結表也會跟著填色。</p>`),
+   `<ul><li><b>本月收入／支出</b>：這個月進來、花掉多少。</li><li><b>還沒繳</b>：到期還沒按「完成」的錢。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
   gStep(7,'到期的錢：完成或延後',gC(gR(`<b style="flex:1">零卡</b>${gTag('逾期','late')}${gB('完成',{dk:1,hl:1,n:1})}${gB('延後',{rd:1,n:2})}`)),
    `<p>繳好了按「完成」${gN(1)}；這個月繳不出來按「延後」${gN(2)}，會挪到下個月。全部的到「🧾 繳費狀態」或「📅 行事曆」看。</p>`),
   gStep(8,'薪水、節金到了按「記好」',gC(gR(`<b style="flex:1">薪水</b>${gIn('48,237')}${gB('記好',{pr:1,hl:1,n:1})}`)+`<div class="gx-s" style="color:var(--brand-d);font-weight:700">已預扣 11月請假 $1,663</div>`,'💰 收入到期'),
