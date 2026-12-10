@@ -11,9 +11,11 @@
   const hasLocal=()=>R.length>0||S.recurring.length>0||S.debts.length>0||S.goals.length>0||S.ot.days.length>0||S.ot.bases.length>0||S.acctInitDone||S.accounts.some(a=>Number(a.init)!==0)||S.accounts.length!==DEF_ACCTS.length||S.phrases.join()!=='吃飯,平日加班,休息加班';
   const split=s=>{ const a=[]; for(let i=0;i<s.length;i+=CH) a.push(s.slice(i,i+CH)); return a.length?a:['']; };
   const tm=t=>{ const d=new Date(t); return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+  function place(){ const p=document.getElementById('cloudPill'), ph=document.querySelector('#phead .phead'); if(!p||!ph) return; let e=ph.querySelector('.cloudInline'); if(!e){ e=document.createElement('div'); e.onclick=()=>go('settings'); ph.appendChild(e); } e.textContent=p.textContent; e.className='cloudInline'+(p.className?' '+p.className:''); }
   function ui(){ const p=document.getElementById('cloudPill'), b=document.getElementById('cloudBar'); if(!p) return;
     const T={connecting:'☁️ 連線中…',off:'☁️ 沒連上雲端',synced:`☁️ 已同步${C.last?' '+tm(C.last):''}`,syncing:'☁️ 同步中…',dirty:'☁️ 等著上傳…',pull:'☁️ 更新中…',conflict:'⚠️ 需要你選一邊',error:'⚠️ 同步失敗，點我看看'};
     p.textContent=T[C.st]||''; p.className=C.st==='conflict'||C.st==='error'||C.st==='off'?'bad':'';
+    place();
     if(C.st==='conflict'){ b.hidden=false; b.innerHTML=`<b>⚠️ 這台和雲端的資料不一樣</b><div class="small">${C.msg}</div><div class="row" style="margin-top:8px"><button class="primary" onclick="CLOUDX.useCloud()">用雲端的（蓋掉這台）</button><button onclick="CLOUDX.useLocal()">用這台的（蓋掉雲端）</button></div><div class="small muted" style="margin-top:6px">選之前，建議先到「設定」下載備份。</div>`; }
     else if(C.st==='newer'){ b.hidden=false; b.innerHTML=`<b>☁️ 別台裝置有新資料</b><div class="row" style="margin-top:8px"><button class="primary" onclick="CLOUDX.useCloud()">更新到這台</button></div>`; }
     else { b.hidden=true; b.innerHTML=''; }
@@ -70,8 +72,8 @@
     <div class="row" style="margin-top:8px"><button class="primary" onclick="CLOUDX.pushNow()">⬆️ 現在上傳</button><button onclick="CLOUDX.pullNow()">⬇️ 從雲端更新</button></div>
     <div class="muted small" style="margin-top:8px">⚠️ 照片附件（繳費截圖）只存在這台裝置，不會同步。換裝置前，還是建議到下面「下載備份」存一份。備份檔有薪資，不要傳給別人。</div></div>`; };
   /* 狀態標籤、衝突提示 */
-  document.body.insertAdjacentHTML('beforeend','<style>#cloudPill{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--card,#fff);color:var(--ink,#333);border:2px solid var(--line,#ddd);border-radius:99px;padding:5px 12px;font-size:calc(13px*var(--fs,1));cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}#cloudPill.bad{border-color:#d9534f;color:#b02a37}#cloudBar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:70;background:#fff7e0;color:#3b2e00;border:2px solid #e0a100;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:520px;margin:0 auto}</style><div id="cloudPill" onclick="go(\'settings\')" title="點一下到設定看雲端同步">☁️ 連線中…</div><div id="cloudBar" hidden></div>');
-  ui();
+  document.body.insertAdjacentHTML('beforeend','<style>#cloudPill{display:none}.phead .badge{display:none!important}.cloudInline{display:inline-block;margin-top:8px;background:var(--card,#fff);color:var(--ink,#333);border:2px solid var(--line,#ddd);border-radius:99px;padding:3px 12px;font-size:calc(13px*var(--fs,1));cursor:pointer}.cloudInline.bad{border-color:#d9534f;color:#b02a37}#cloudPillOld{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:60;background:var(--card,#fff);color:var(--ink,#333);border:2px solid var(--line,#ddd);border-radius:99px;padding:5px 12px;font-size:calc(13px*var(--fs,1));cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.12)}#cloudPill.bad{border-color:#d9534f;color:#b02a37}#cloudBar{position:fixed;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));z-index:70;background:#fff7e0;color:#3b2e00;border:2px solid #e0a100;border-radius:14px;padding:12px 14px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:520px;margin:0 auto}</style><div id="cloudPill" onclick="go(\'settings\')" title="點一下到設定看雲端同步">☁️ 連線中…</div><div id="cloudBar" hidden></div>');
+  ui(); { const ph=document.getElementById('phead'); if(ph) new MutationObserver(place).observe(ph,{childList:true}); }
   /* 連線 */
   (async()=>{ try{
       const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]); const id=user&&await user.id();
