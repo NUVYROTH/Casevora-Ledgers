@@ -341,7 +341,9 @@ body.glass .card .muted,body.glass .kpi .s,body.glass .kpi .t{color:#2a4552}
 .ovck.on{background:var(--ok);border-color:var(--ok)}
 .ovbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:4px;min-width:90px}
 .ovbar i{display:block;height:100%;background:var(--ok)}
-@media (min-width:900px){.billmini .brow{grid-template-columns:minmax(0,2fr) 90px 80px 56px auto;grid-template-areas:"n a s d x"}}
+@media (min-width:900px){.billmini .brow{grid-template-columns:minmax(0,2fr) 90px 120px 56px auto;grid-template-areas:"n a s d x"}}
+.billmini{container-type:inline-size}
+@container (max-width:519px){.billmini .brow{grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"n n n a" "s d f f" "x x x x";gap:6px 10px;padding:12px 2px}.billmini .brow .ca{text-align:right}.billmini .brow.bhead{display:none}}
 
 @media (max-width:899px){
   .phead{padding:10px 14px!important;margin:6px 0 10px}
