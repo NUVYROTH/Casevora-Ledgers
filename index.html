@@ -1054,8 +1054,8 @@ function overviewCard(open){ const cur=today().slice(0,7), b=balances(), db=debt
   const bills=(open.length?billHead()+open.slice(0,8).map(x=>billRowHTML(x,true)).join('')+(open.length>8?`<div class="muted small" style="margin-top:6px">還有 ${open.length-8} 筆，請到「繳費狀態」查看。</div>`:''):'<div class="empty">目前沒有要繳的 ✦</div>')
     +(handled.length?`<details class="fold" open style="margin-top:8px"><summary><b>✅ 本月已處理（${handled.length}）</b><span class="small muted">　已繳、已延後；按錯可以改回</span></summary><div style="margin-top:6px">${billHead()}${handled.map(x=>billRowHTML(x,true)).join('')}</div></details>`:'');
   return `<div class="card o6 billmini"><div class="row" style="margin-bottom:4px"><h2 style="margin:0">📌 本月總覽</h2><span class="spacer"></span><a href="#" onclick="CALV='ledger';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700">📒 月結表 →</a></div>
-    <div class="small muted">打勾和月結表是同一份：這裡按了月結表會跟著變，在月結表改了（打勾、取消、延後），這裡也會跟著變。</div>
-    <div class="ovh">🧾 待處理繳費（${open.length}）<a href="#" onclick="go('bills');return false">看全部 →</a></div>${bills}${incH}${dbH}${gH}</div>`; }
+    <div class="small muted">打勾和月結表是同一份：這裡按了月結表會跟著變，在月結表改了（打勾、取消、延後），這裡也會跟著變。　<a href="#" onclick="CALV='sheet';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700;white-space:nowrap">放大看收支表 →</a></div>
+    ${monthTiles(cur)}${statusBar(cur)}<div class="ovh">🧾 待處理繳費（${open.length}）<a href="#" onclick="go('bills');return false">看全部 →</a></div>${bills}${incH}${dbH}${gH}</div>`; }
 function renderHome(){
   page='home'; nav();
   const ym=today().slice(0,7), t=monthTotals(ym), pt=monthTotals(prevYM(ym)), nw=netWorth(), n=S.recentN||10, recent=sortRecs(live()).slice(0,n);
@@ -1082,7 +1082,6 @@ function renderHome(){
       <div class="row"><button class="primary" onclick="balModal()">去輸入</button><button onclick="S.acctInitDone=true;persist();renderHome()">先不用</button></div></div>`}</div>
     <div id="askBox" class="o4"></div>
     ${overviewCard(open)}
-    <div class="card o6"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">📋 本月收支表</h2><span class="spacer"></span><a href="#" onclick="CALV='ledger';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700;margin-right:12px">📒 月結表</a><a href="#" onclick="CALV='sheet';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700">放大看 →</a></div>${monthSheet(ym,true)}</div>
     <div class="card o7"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">🧾 最近記帳紀錄</h2><span class="spacer"></span><button onclick="selToggle()" style="padding:6px 12px" class="${SEL.on?'on':''}">☑ ${SEL.on?'結束多選':'多選'}</button><button onclick="mg.view='find';go('manage')" style="padding:6px 12px">🔍 搜尋</button>
       <select style="width:auto" onchange="S.recentN=+this.value;persist();renderHome()">${[10,20,30].map(x=>`<option value="${x}" ${n===x?'selected':''}>${x} 筆</option>`).join('')}</select></div>
       ${SEL.on?selBar(recent.map(r=>r.id)):''}${recent.length?recent.map(recRow).join(''):'<div class="empty">還沒有紀錄喔，在上面打一筆試試看 ✦</div>'}
@@ -1091,10 +1090,6 @@ function renderHome(){
     ${budgetCard()}
     ${calcCard()}
     ${moneyCard()}
-    <div class="card o8"><div class="row"><h2 style="margin:0">處理狀態</h2><span class="spacer"></span><span class="small muted">${ymLabel(ym)}</span></div>
-      <div class="prog"><i style="width:${pct}%"></i></div><div class="small muted">本月繳費進度 ${doneM} / ${needM}（${pct}%）</div>
-      <div style="margin-top:8px">${[['done','已繳','done'],['wait','待繳','open'],['today','今天到期','open'],['late','逾期','late'],['moved','已延後','moved']].map(([k,nm,f])=>`<div class="bs clickrow" role="button" tabindex="0" onclick="BM=today().slice(0,7);BF='${f}';go('bills')" onkeydown="if(event.key==='Enter')this.click()" title="點一下看是哪幾筆"><span><span class="pill ${k}">${nm}</span></span><b>${cntM(k)} 筆 ›</b></div>`).join('')}</div>
-      ${late.length>cntM('late')?`<div class="small" style="color:var(--bad);margin-top:4px">另外之前的月份還有 ${late.length-cntM('late')} 筆逾期</div>`:''}</div>
     <div class="card o8"><div class="row"><h2 style="margin:0">需要注意</h2><span class="spacer"></span><span class="small muted">逾期最久</span></div>
       ${lateOld.length?lateOld.map(b=>`<div class="bs clickrow" role="button" tabindex="0" onclick="BM='${b.show}';BF='late';go('bills')" onkeydown="if(event.key==='Enter')this.click()"><span>${esc(b.x.name)} <span class="small muted">${fmtMD(b.due)}</span></span><b style="color:var(--bad)">${money(b.x.amount)}</b></div>`).join(''):'<div class="small muted" style="margin-top:6px">目前沒有逾期的繳費 ✦</div>'}</div>
     ${backupCard()}
@@ -2118,8 +2113,8 @@ const GUIDES={
    `<p>發薪日會出現提醒，<b>金額已經扣好上個月請假</b>（節金照加班頁的預估）。跟薪資條一樣就按「記好」${gN(1)}，不一樣先改數字。</p>`),
   gStep(9,'備份、匯入、換手機',gR(`${gB('⬇️ 下載備份',{pr:1,hl:1,n:1})}`)+gR(`${gB('📥 匯入（Excel 或備份檔）',{n:2})}`),
    `<ul><li><b>下載備份</b>${gN(1)}：帳、設定、薪資條圖片存成一個檔，放雲端或寄給自己。超過 14 天沒備份會紅字提醒。</li><li><b>📥 匯入</b>${gN(2)}：可以選 Excel（照範本）或備份檔（.json）。</li><li><b>換手機</b>：電腦下載備份 → LINE「傳給自己」到手機並下載 → 手機打開網站按「📥 匯入」選那個檔。</li></ul><p class="small muted">電腦和手機的資料不會自動同步，建議固定在一台記帳。</p>`),
-  gStep(10,'📋 本月收支表：打勾就完成',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:#e6f6ec"><td><span class="gx-n" style="background:var(--ok)">✓</span></td><td>11/10</td><td><b>薪水</b></td><td style="text-align:right">+$49,900</td></tr><tr style="background:#fdeceb"><td><span class="gx-n">1</span></td><td>11/1</td><td><b>零卡</b></td><td style="text-align:right">-$2,875</td></tr></table>`),
-   `<p>這個月要收、要繳的全部列成一張表，像 Excel 一樣。</p><ul><li><b>按左邊的方框</b>${gN(1)}：繳了／收到了，會記一筆帳，整列變<b>綠色＋打勾</b>。</li><li>再按一次可以改回未完成。</li><li>紅色＝逾期；最下面有收入、要繳、生活費、預計結餘的合計。</li></ul><p>按「放大看 →」到行事曆看完整的表；按「📒 月結表」看<b>每個月一欄</b>的總表（餘額、存款、現金、銀行）。</p>`),
+  gStep(10,'📌 本月總覽：一眼看完這個月',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:#e6f6ec"><td><span class="gx-n" style="background:var(--ok)">✓</span></td><td>11/10</td><td><b>薪水</b></td><td style="text-align:right">+$49,900</td></tr><tr style="background:#fdeceb"><td><span class="gx-n">1</span></td><td>11/1</td><td><b>零卡</b></td><td style="text-align:right">-$2,875</td></tr></table>`),
+   `<p>首頁的「📌 本月總覽」把這個月要收、要繳的集中在一張卡片，由上到下：</p><ul><li><b>收入、要繳、生活費、預計結餘</b>：已收／預計、已繳／預計、已花／預算，跟月結表一樣。</li><li><b>本月繳費進度條</b>：綠＝已繳、黃＝已延後、灰＝待繳、紅＝逾期，按下面的小標籤看是哪幾筆。</li><li><b>待處理繳費</b>：每筆有期限、狀態，按「完成」${gN(1)}會記一筆帳，按「延後」挪到下個月；做完的收在「本月已處理」，按錯可以改回。</li><li><b>薪水、負債、儲蓄目標</b>：薪水打勾＝已收到；負債按「本月完成」。</li></ul><p>這裡打勾和「📒 月結表」是同一份，改哪邊另一邊都會跟著變。每天花了什麼，在最下面的「🧾 最近記帳紀錄」。按「放大看收支表 →」可以看完整的表。</p>`),
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
@@ -2445,6 +2440,15 @@ function evOpen(M,i){ const e=monthEvents(M)[i]; if(!e) return; const m=document
   document.body.appendChild(m); m.onclick=ev=>{ if(ev.target===m) m.remove(); }; }
 
 /* ---------- 本月收支表（像 Excel 一張表，繳了／收到就打勾變綠） ---------- */
+function monthTiles(M){ const ev=monthEvents(M).filter(e=>e.type!=='goal'), ok=e=>e.st==='done'||e.st==='got', isIn=e=>e.type==='income';
+  const sum=f=>ev.filter(f).reduce((a,e)=>a+e.amt,0), inD=sum(e=>isIn(e)&&ok(e)), outD=sum(e=>!isIn(e)&&ok(e));
+  const PL=monthPlan(M), liv=PL.liv||0, spent=livingSpent(M)||0, net=PL.save;
+  return `<div class="sheetsum"><div><span>收入</span><b style="color:var(--ok)">${money(inD)} / ${money(PL.inc)}</b><small>已收 / 預計</small></div><div><span>要繳</span><b>${money(outD)} / ${money(PL.out)}</b><small>已繳 / 預計</small></div><div><span>生活費</span><b>${money(spent)} / ${money(liv)}</b><small>已花 / 預算</small></div><div><span>預計結餘</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${bm(net)}</b><small>跟月結表一樣</small></div></div>`; }
+function statusBar(ym){ const rows=billRows(ym), c=k=>rows.filter(b=>b.st===k).length, late=c('late'), moved=c('moved'), done=c('done'), wait=c('wait')+c('today'), tot=done+moved+wait+late;
+  const seg=[['done','已繳',done,'var(--ok)','done'],['moved','已延後',moved,'#e0a100','moved'],['wait','待繳',wait,'#9aa3b8','open'],['late','逾期',late,'var(--bad)','late']];
+  return `<div class="ovh" style="flex-wrap:wrap">📊 本月繳費進度<span class="small muted" style="font-weight:400;flex-basis:100%">已繳 ${done} / 共 ${done+wait+late} 筆${moved?`・另有 ${moved} 筆延後`:''}</span></div>
+    ${tot?`<div class="fxbar" style="height:14px">${seg.map(x=>x[2]?`<i style="width:${x[2]/tot*100}%;background:${x[3]}" title="${x[1]} ${x[2]} 筆"></i>`:'').join('')}</div>`:''}
+    <div class="row" style="gap:6px;margin-top:8px">${seg.map(x=>`<button class="pill ${x[0]==='wait'?'wait':x[0]}" style="border:0;cursor:pointer" onclick="BM=today().slice(0,7);BF='${x[4]}';go('bills')" title="點一下看是哪幾筆">${x[1]} ${x[2]} 筆</button>`).join('')}</div>`; }
 function monthSheet(M,compact){ const ev=monthEvents(M).filter(e=>e.type!=='goal'), cur=today().slice(0,7);
   const ok=e=>e.st==='done'||e.st==='got', isIn=e=>e.type==='income';
   const sum=(f)=>ev.filter(f).reduce((a,e)=>a+e.amt,0);
@@ -2458,7 +2462,7 @@ function monthSheet(M,compact){ const ev=monthEvents(M).filter(e=>e.type!=='goal
   const rows=monthEvents(M).map((e,i)=>e.type==='goal'?'':row(e,i)).join('');
   return `${ev.length?`<div class="sheetwrap"><table class="sheet"><thead><tr><th class="c0">✓</th><th class="c1">日期</th><th class="c2">項目</th>${compact?'':'<th class="c3">類型</th>'}<th class="c4">金額</th><th class="c5">狀態</th></tr></thead><tbody>${rows}
       ${liv?`<tr class="sr liv"><td class="c0"><span class="cbx dis">🍙</span></td><td class="c1">整月</td><td class="c2"><b>生活費（預算）</b><div class="small muted">已花費 ${money(spent)}${Object.entries(S.budget.cats).map(([c,b])=>{ const sp=catSpent(c,M); return sp>=b*0.7?`・<span style="color:${budgetLevel(sp,b).c};font-weight:700">${c} ${Math.round(sp/b*100)}%</span>`:''; }).join('')}</div></td>${compact?'':'<td class="c3">預算</td>'}<td class="c4">-${money(liv)}</td><td class="c5"><span class="pill ${spent>liv?'late':'wait'}">${spent>liv?'超支':`剩 ${money(liv-spent)}`}</span></td></tr>`:''}</tbody></table></div>`:'<div class="empty">這個月沒有排定的收支</div>'}
-    <div class="sheetsum"><div><span>收入</span><b style="color:var(--ok)">${money(inD)} / ${money(PL.inc)}</b><small>已收 / 預計</small></div><div><span>要繳</span><b>${money(outD)} / ${money(PL.out)}</b><small>已繳 / 預計</small></div><div><span>生活費</span><b>${money(spent)} / ${money(liv)}</b><small>已花 / 預算</small></div><div><span>預計結餘</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${bm(net)}</b><small>跟月結表一樣</small></div></div>
+    ${monthTiles(M)}
     ${M===cur?'<div class="small muted" style="margin-top:6px">打勾＝已繳／已收到，會記一筆帳；再按一次可以改回未完成。綠色底＝完成、紅色＝逾期。</div>':''}`; }
 function sheetTick(M,i){ const e=monthEvents(M)[i]; if(!e||!e.k) return; const done=e.st==='done'||e.st==='got';
   if(/^cc-/.test(e.k)){ if(done){ alert('繳卡費是一筆轉帳。要改回未繳，請到「最近記帳紀錄」刪掉那筆「繳卡費」。'); return; } cardPay(e.k.slice(3).split('|')[0]); return; }
