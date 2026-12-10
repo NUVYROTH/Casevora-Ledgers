@@ -81,3 +81,5 @@
       C.sub=C.col.doc('meta').onSnapshot(s=>{ clearTimeout(t); onMeta(s); },e=>{ set('error','雲端連線失敗：'+((e&&e.code)||e)); });
     }catch(e){ set('off'); } })();
 })();
+/* 還原備份：用頁面內的確認框 */
+(function(){ const rf=window.restoreFile; if(typeof rf==='function'&&window.__askRestore) window.restoreFile=function(f){ window.__askRestore(f,rf); }; })();
