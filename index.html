@@ -903,6 +903,8 @@ function commitAdd(rec,onFail,msg){
 }
 /* 分類預算：70% 提醒、90% 注意、100% 超支 */
 function catSpent(cat,ym){ return live().filter(r=>r.date.startsWith(ym)&&r.type==='expense'&&r.category===cat).reduce((a,r)=>a+r.amount,0); }
+function paceProj(sp,bud,ym){ if(ym!==today().slice(0,7)||!(bud>0)||sp<=0||sp>=bud) return ''; const d=+today().slice(8), [y,m]=ym.split('-').map(Number), n=new Date(y,m,0).getDate(); if(d<3) return ''; const pr=Math.round(sp/d*n);
+  return pr>bud?`<div class="small" style="color:var(--bad);font-weight:700">⚠️ 照目前速度，月底約花 ${money(pr)}，可能超支 ${money(pr-bud)}</div>`:`<div class="small muted">照目前速度，月底約花 ${money(pr)}，預算夠用</div>`; }
 function budgetLevel(sp,bud){ const pct=bud?sp/bud*100:0; return pct>=100?{k:'over',t:'超支',c:'var(--bad)'}:pct>=90?{k:'warn',t:'注意',c:'#d9730d'}:pct>=70?{k:'tip',t:'提醒',c:'#c99400'}:{k:'ok',t:'正常',c:'var(--ok)'}; }
 function livAlert(rec){ if(!rec||rec.type!=='expense'||!LIVING.includes(rec.category)) return; const ym=rec.date.slice(0,7), B=livBudget(ym); if(!(B>0)) return; const sp=livingSpent(ym), L=budgetLevel(sp,B), L0=budgetLevel(sp-rec.amount,B);
   if(L.k==='ok'||L.k===L0.k&&L.k!=='over') return; const pct=Math.round(sp/B*100);
@@ -2277,7 +2279,7 @@ const GUIDES={
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
    `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`),
-  gStep(13,'💡 預算超支提醒','',`<p>記帳時，本月「生活費」或某個分類花到 <b>70%／90%／100%</b> 會跳提醒；首頁也會出現「預算提醒」小卡，列出快用完的項目。預算在首頁設定。</p>`)]},
+  gStep(13,'💡 預算超支提醒','',`<p>記帳時，本月「生活費」或某個分類花到 <b>70%／90%／100%</b> 會跳提醒；首頁也會出現「預算提醒」小卡，列出快用完的項目。預算在首頁「改預算」設定：視窗裡每一類旁邊會直接顯示<b>本月已花多少、剩多少</b>，並用目前的花費速度粗估月底會不會超支。只填分類、沒填總額也可以，首頁會列出每一類的進度。⚠️ 預估是照到目前為止的平均推算，房租、旅遊等一次花很多的項目會讓預估偏高，僅供參考。</p>`)]},
  cal:{t:'行事曆使用說明',steps:()=>[
   gStep(1,'五種看法',gR(`<span class="seg" style="display:inline-flex"><button class="on" style="padding:3px 10px;font-size:calc(12px*var(--fs))">月檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">週檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">清單檢視</button></span>${gN(1)}`),
    `<p>上面切換${gN(1)}：<b>月檢視</b>像月曆、<b>週檢視</b>看一週每天的事、<b>清單檢視</b>照日期一條一條列出來（<b>點一行就能改金額、取消延後</b>）、<b>📋 收支表</b>像 Excel 一張表，已繳／已收到的整列變綠（只用來看）、<b>📒 月結表</b>每個月一欄：收入、支出、餘額、存款，還有現金和銀行各有多少。</p>`),
@@ -2547,7 +2549,7 @@ function budgetCard(){ const B=livBudget(today().slice(0,7)), ym=today().slice(0
   const c=Math.max(0,Math.round(cashOnHand())), capped=left>0&&c<left, usable=left>0?Math.min(left,c):0;
   return `<div class="card o4"><div class="row"><h2 style="margin:0">🍙 本月生活費</h2><span class="spacer"></span><a href="#" class="small" onclick="budgetEdit();return false">改預算</a></div>
     ${B?`<div class="prog"><i style="width:${pct}%;background:${left<0?'var(--bad)':pct>80?'#e0a100':'var(--ok)'}"></i></div>
-      <div class="bs"><span>已花費</span><b>${money(sp)} / ${money(B)}</b></div>
+      <div class="bs"><span>已花費</span><b>${money(sp)} / ${money(B)}</b></div>${paceProj(sp,B,ym)}
       <div class="bs"><span>👛 身上現金</span><b>${money(c)}</b></div>
       ${left<0?`<div class="bs"><span>超出預算</span><b style="color:var(--bad)">${money(-left)}</b></div>`
         :`<div class="bs sum"><span>✨ 本月還可以用</span><b style="color:${capped?'#b45309':'var(--ok)'}">${money(usable)}</b></div>
@@ -2556,18 +2558,20 @@ function budgetCard(){ const B=livBudget(today().slice(0,7)), ym=today().slice(0
           ${capped?`<div class="notice small">💡 要用到完整預算，從帳戶領 <b>${money(Math.ceil((left-c)/100)*100)}</b> 出來（例：打「薪資帳戶領${Math.ceil((left-c)/100)*100}」），領出來後「還可以用」就會變回 ${money(left)}。</div>`:left>0?`<div class="small" style="color:var(--ok);font-weight:700">✓ 身上的錢夠用到月底</div>`:''}`}
       ${catBudgetHTML(ym)}
       <div class="small muted" style="margin-top:4px">算的是日常花費（餐飲、飲料、交通、購物、服飾、娛樂、醫療、寵物…）；房租、帳單、還款、旅遊、教育不算。</div>`
-     :'<div class="small muted" style="margin-top:6px">還沒設定。按「改預算」填每個月的生活費，就會幫你算還可以用多少。</div>'}</div>`; }
+     :(Object.keys(S.budget.cats||{}).length?`<div class="small muted" style="margin-top:4px">你設了分類預算（還沒填每月生活費總額）。下面看每一類花了多少、月底會不會超支；也可以按「改預算」填總額，就會算「還可以用多少」。</div>${catBudgetHTML(ym)}`:'<div class="small muted" style="margin-top:6px">還沒設定。按「改預算」填每個月的生活費，就會幫你算還可以用多少。</div>')}</div>`; }
 function catBudgetHTML(ym){ const cs=Object.entries(S.budget.cats); if(!cs.length) return '';
   return `<div class="catb"><div class="small" style="font-weight:800;margin:6px 0 2px">分類預算</div>${cs.map(([c,bud])=>{ const sp=catSpent(c,ym), L=budgetLevel(sp,bud), pct=Math.round(sp/bud*100);
     return `<div class="cbr"><div class="bs"><span>${iconOf(c)} ${esc(c)} <span class="pill lv-${L.k}">${L.t} ${pct}%</span></span><b>${money(sp)} / ${money(bud)}</b></div><div class="prog" style="margin:2px 0 0"><i style="width:${Math.min(100,pct)}%;background:${L.c}"></i></div>
-      <div class="small" style="color:${L.k==='ok'?'var(--muted)':L.c};font-weight:${L.k==='ok'?400:700}">${sp>bud?`超出 ${money(sp-bud)}`:`剩 ${money(bud-sp)}`}</div></div>`; }).join('')}</div>`; }
+      <div class="small" style="color:${L.k==='ok'?'var(--muted)':L.c};font-weight:${L.k==='ok'?400:700}">${sp>bud?`超出 ${money(sp-bud)}`:`剩 ${money(bud-sp)}`}</div>${paceProj(sp,bud,ym)}</div>`; }).join('')}</div>`; }
 function budgetEdit(){ const m=document.createElement('div'); m.className='modal'; const C=S.budget.cats;
   m.innerHTML=`<div class="box" style="max-height:88vh;overflow:auto"><h2 style="margin:0 0 4px;font-size:calc(18px*var(--fs))">🍙 生活費預算</h2><div class="small muted" style="margin-bottom:10px">分類預算可以只填想管的（例：餐飲），空白＝不另外設。用到 70% 提醒、90% 注意、100% 超支。</div>
-    <div class="row" style="flex-wrap:nowrap;margin-bottom:10px"><label style="flex:1;font-weight:800" for="bgLiv">每月生活費（總額）</label><input type="number" id="bgLiv" inputmode="numeric" value="${S.budget.living||''}" style="width:130px"></div>
-    ${LIVING.map(c=>`<div class="row" style="flex-wrap:nowrap;margin-bottom:6px"><label style="flex:1" for="bg_${c}">${iconOf(c)} ${c}</label><input type="number" id="bg_${c}" inputmode="numeric" value="${C[c]||''}" placeholder="不設" style="width:130px"></div>`).join('')}
+    <div style="margin-bottom:10px"><div class="row" style="flex-wrap:nowrap"><label style="flex:1;font-weight:800" for="bgLiv">每月生活費（總額）</label><input type="number" id="bgLiv" inputmode="numeric" value="${S.budget.living||''}" style="width:130px"></div><div class="small" id="bgi_liv"></div></div>
+    ${LIVING.map(c=>`<div style="margin-bottom:6px"><div class="row" style="flex-wrap:nowrap"><label style="flex:1" for="bg_${c}">${iconOf(c)} ${c}</label><input type="number" id="bg_${c}" inputmode="numeric" value="${C[c]||''}" placeholder="不設" style="width:130px"></div><div class="small" id="bgi_${c}"></div></div>`).join('')}
     <div class="small muted" id="bgSum"></div>
     <div class="row" style="margin-top:12px"><button class="primary" id="bgOk">儲存</button><button id="bgNo">取消</button></div></div>`;
-  document.body.appendChild(m); const upd=()=>{ const t=LIVING.reduce((a,c)=>a+(Number($('#bg_'+c).value)||0),0), L=Number($('#bgLiv').value)||0; $('#bgSum').innerHTML=t?`分類加起來 ${money(t)}${L&&t>L?`，<b style="color:var(--bad)">比總額 ${money(L)} 多</b>`:''}`:''; };
+  document.body.appendChild(m); const ym0=today().slice(0,7), info=(sp,v)=>{ if(!(v>0)) return sp>0?`<span class="muted">本月已花 ${money(sp)}</span>`:''; const L=budgetLevel(sp,v), pct=Math.round(sp/v*100); return `<span style="color:${L.c};font-weight:700">本月已花 ${money(sp)}（${pct}%）${sp>v?`・超支 ${money(sp-v)}`:`・剩 ${money(v-sp)}`}</span>`+paceProj(sp,v,ym0); };
+  const upd=()=>{ const t=LIVING.reduce((a,c)=>a+(Number($('#bg_'+c).value)||0),0), L=Number($('#bgLiv').value)||0; $('#bgSum').innerHTML=t?`分類加起來 ${money(t)}${L&&t>L?`，<b style="color:var(--bad)">比總額 ${money(L)} 多</b>`:''}`:'';
+    $('#bgi_liv').innerHTML=info(livingSpent(ym0),L); LIVING.forEach(c=>{ $('#bgi_'+c).innerHTML=info(catSpent(c,ym0),Number($('#bg_'+c).value)||0); }); };
   m.querySelectorAll('input').forEach(i=>i.oninput=upd); upd(); m.querySelector('#bgNo').onclick=()=>m.remove();
   m.querySelector('#bgOk').onclick=()=>{ const L=Number($('#bgLiv').value)||0; if(L<0){ alert('金額不能是負的'); return; } const cats={}; for(const c of LIVING){ const v=Number($('#bg_'+c).value); if(v>0) cats[c]=Math.round(v); }
     const o=JSON.stringify(S.budget); S.budget={living:Math.round(L),cats}; if(!persist()){ S.budget=JSON.parse(o); return; } m.remove(); rerender(); flash('預算已儲存 ✦'); }; }
