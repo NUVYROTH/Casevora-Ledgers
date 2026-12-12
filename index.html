@@ -2302,7 +2302,7 @@ const GUIDES={
   gStep(4,'🍙 本月生活費',gC(gR(`<span style="flex:1">已花費</span><b>$1,000 / $5,000</b>`)+gR(`<span style="flex:1">👛 身上現金</span><b>$1,000</b>`)+gR(`<b style="flex:1">✨ 本月還可以用</b><b style="color:#b45309">$1,000</b>`)+`<div class="gx-s" style="color:#8a5a00">預算還剩 $4,000，但身上只有 $1,000</div>`),
    `<ul><li><b>分類預算</b>：按「改預算」可以另外設餐飲、交通…的上限；用到 <b>70% 黃色提醒、90% 橘色注意、100% 紅色超支</b>，記帳當下也會跳提醒。</li><li><b>已花費</b>：這個月吃飯、交通、生活用品等花了多少（房租、帳單、還款不算）。</li><li><b>本月還可以用</b>：預算還剩多少；<b>身上的錢比較少時，以身上的錢為準</b>。</li><li>需要用到完整預算，從帳戶領出來（打「薪資帳戶領3000」），「還可以用」就會變回預算的數字。</li></ul><p>按「改預算」可以改每個月的生活費。</p>`),
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
-   `<ul><li><b>大字</b>：身上、銀行、電子支付全部加起來；有信用卡欠款會另外寫。</li><li><b>本月現金流</b>：這個月進來多少（薪水、加班費）、出去多少（花費、還款），淨多少。</li><li>點「看每個帳戶」看每一個帳戶；跟實際不一樣就按「填／校正」。</li><li><b>手機版</b>：同樣的總數也放在首頁<b>最上面</b>（👛 現在身上有多少錢），不用捲到最下面；電腦版這張卡本來就在右邊上方。</li></ul>`),
+   `<ul><li><b>大字</b>：身上、銀行、電子支付全部加起來（不管從哪個帳戶付錢，總數都會跟著少；某個帳戶變負的，會用紅字顯示在下面）；有信用卡欠款會另外寫。</li><li>付款時注意「<b>從哪個帳戶</b>」：標示已繳預設是那筆固定收支設定的帳戶（例如薪資帳戶），如果你其實是用現金付，請在視窗裡改成現金。</li><li><b>本月現金流</b>：這個月進來多少（薪水、加班費）、出去多少（花費、還款），淨多少。</li><li>點「看每個帳戶」看每一個帳戶；跟實際不一樣就按「填／校正」。</li><li><b>手機版</b>：同樣的總數也放在首頁<b>最上面</b>（👛 現在身上有多少錢），不用捲到最下面；電腦版這張卡本來就在右邊上方。</li></ul>`),
   gStep(6,'看懂上面四張卡',gR(`${gK('本月收入','$52,000','var(--ok)')}${gK('本月支出','$18,300','var(--bad)')}`)+gR(`${gK('還沒繳','$5,838','#e0a100')}${gK('淨資產','$12萬','var(--info)')}`),
    `<ul><li><b>本月結餘（預計）</b>：＝預計收入 − 固定支出（沒繳的也先扣）− 平常花費（隨手花，預算和實際取大的），跟月結表的本月餘額一樣；小字另外寫「目前實際」＝已記收入 − 已記支出。點小卡可以看算式，裡面會列出預計收入是哪幾項（獎金、加班費預估會標「預估」）；不是每個月都有的收入，按「逐項修改／這月不算」就不會算進這個月（同一個視窗下面可以恢復）。轉帳、存儲蓄、繳卡費、餘額校正都不算。你「身上的錢」是另一個數字，看「我的錢」或帳戶頁。</li><li><b>本月收入／支出</b>：這個月進來、花掉多少。點小卡看明細時，<b>同一個項目會合併</b>成一列（例如「午餐 3 筆 $345」），按一下展開每一筆，按該筆可以修改。收入算的是你<b>實際記下的</b>，薪水請記「實領」（扣掉勞健保、職福金後）。如果薪水記的比預計實領多，小卡會出現紅字提醒，點開可以一鍵改成實領。</li><li><b>還沒繳（含以前月份）</b>：所有到期還沒按「完成」的錢，包含以前月份漏掉的；只看這個月請看「📌 本月總覽」的「本月要繳」。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
   gStep(7,'到期的錢：完成或延後',gC(gR(`<b style="flex:1">零卡</b>${gTag('逾期','late')}${gB('完成',{dk:1,hl:1,n:1})}${gB('延後',{rd:1,n:2})}`)),
@@ -2581,20 +2581,21 @@ function monthFlow(ym){ let inn=0,out=0; live().filter(r=>r.date.startsWith(ym))
     if(r.type==='income') inn+=r.amount; else if(r.type==='expense') out+=r.amount;
     else if(r.type==='debt'){ if(r.op==='borrow'||r.op==='collect') inn+=r.amount; else out+=r.amount; } });
   return {inn:Math.round(inn),out:Math.round(out),net:Math.round(inn-out)}; }
-function moneySum(){ const b=balances(), grp={cash:0,bank:0,epay:0,other:0}, cardDebt=S.accounts.filter(a=>(b[a.id]||0)<0).reduce((s,a)=>s-b[a.id],0);
-  S.accounts.forEach(a=>{ const v=b[a.id]||0; if(v>0) grp[a.atype==='card'?'other':(grp[a.atype]!==undefined?a.atype:'other')]+=v; });
+function moneySum(){ const b=balances(), grp={cash:0,bank:0,epay:0,other:0}; let cardDebt=0;
+  /* 信用卡欠款另外算；其他帳戶（含餘額變負的銀行）都算進總數，這樣從哪個帳戶付錢，總數都會跟著少 */
+  S.accounts.forEach(a=>{ const v=b[a.id]||0; if(a.atype==='card'){ if(v<0) cardDebt-=v; else grp.other+=v; } else grp[grp[a.atype]!==undefined?a.atype:'other']+=v; });
   return {b,grp,cardDebt,have:Math.round(grp.cash+grp.bank+grp.epay+grp.other)}; }
 /* 手機版首頁最上面的「身上有多少錢」（完整的「我的錢」卡在最下面，手機要捲很久才看得到；電腦版右欄本來就在上面，所以隱藏） */
-function moneyStrip(){ const {grp,have,cardDebt}=moneySum(), chip=(ic,t,v)=>v?`<span>${ic} ${t} <b>${money(Math.round(v))}</b></span>`:'';
+function moneyStrip(){ const {grp,have,cardDebt}=moneySum(), chip=(ic,t,v)=>Math.round(v)?`<span>${ic} ${t} <b style="color:${v<0?'var(--bad)':'inherit'}">${bm(Math.round(v))}</b></span>`:'';
   return `<div class="card o1 moneystrip"><div class="row"><b>👛 現在身上有多少錢</b><span class="spacer"></span><a href="#" class="small" onclick="balModal();return false">填／校正</a></div>
-    <div class="big">${money(have)}</div>${cardDebt>0?`<div class="small" style="color:var(--bad)">信用卡／負數帳戶 -${money(Math.round(cardDebt))}，扣掉後 ${bm(Math.round(have-cardDebt))}</div>`:''}
+    <div class="big" style="${have<0?'color:var(--bad)':''}">${bm(have)}</div>${cardDebt>0?`<div class="small" style="color:var(--bad)">信用卡欠款 -${money(Math.round(cardDebt))}，扣掉後 ${bm(Math.round(have-cardDebt))}</div>`:''}
     <div class="small muted msc">${chip('💵','身上',grp.cash)}${chip('🏦','銀行',grp.bank)}${chip('📱','電子支付',grp.epay)}${chip('🗂️','其他',grp.other)}${have?'':'還沒填，按右上「填／校正」'}</div></div>`; }
 function moneyCard(){ const {b,grp,cardDebt,have}=moneySum(), ym=today().slice(0,7), f=monthFlow(ym);
   const list=S.accounts.filter(a=>Math.abs(b[a.id]||0)>0.001||a.id==='cash');
-  const chip=(ic,t,v)=>v?`<div class="mchip"><span>${ic} ${t}</span><b>${money(Math.round(v))}</b></div>`:'';
+  const chip=(ic,t,v)=>Math.round(v)?`<div class="mchip"><span>${ic} ${t}</span><b style="color:${v<0?'var(--bad)':'inherit'}">${bm(Math.round(v))}</b></div>`:'';
   return `<div class="card o8 moneyc"><div class="row"><h2 style="margin:0">👛 我的錢</h2><span class="spacer"></span><a href="#" class="small" onclick="balModal();return false">填／校正</a></div>
-    <div class="mtotal"><div class="small muted">現在總共有（身上＋銀行＋電子支付）</div><div class="big">${money(have)}</div>
-      ${cardDebt>0?`<div class="small" style="color:var(--bad)">信用卡／負數帳戶 -${money(Math.round(cardDebt))}，扣掉後 ${bm(Math.round(have-cardDebt))}</div>`:''}</div>
+    <div class="mtotal"><div class="small muted">現在總共有（身上＋銀行＋電子支付）</div><div class="big" style="${have<0?'color:var(--bad)':''}">${bm(have)}</div>
+      ${cardDebt>0?`<div class="small" style="color:var(--bad)">信用卡欠款 -${money(Math.round(cardDebt))}，扣掉後 ${bm(Math.round(have-cardDebt))}</div>`:''}</div>
     <div class="mchips">${chip('💵','身上',grp.cash)}${chip('🏦','銀行',grp.bank)}${chip('📱','電子支付',grp.epay)}${chip('🗂️','其他',grp.other)}${have?'':'<div class="small muted">還沒填，按右上「填／校正」</div>'}</div>
     <div class="mflow"><div class="small muted" style="margin-bottom:2px">本月現金流（${+ym.slice(5)}月）</div>
       <div class="mfr"><span>⬇️ 進來 <b style="color:var(--ok)">+${money(f.inn)}</b></span><span>⬆️ 出去 <b style="color:var(--bad)">-${money(f.out)}</b></span><span>＝ <b style="color:${f.net<0?'var(--bad)':'var(--ok)'}">${f.net<0?'-':'+'}${money(Math.abs(f.net))}</b></span></div></div>
