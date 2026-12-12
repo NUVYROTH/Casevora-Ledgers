@@ -1090,9 +1090,7 @@ function renderHome(){
     ${budgetCard()}
     ${calcCard()}
     ${moneyCard()}
-    <div class="card o8"><div class="row"><h2 style="margin:0">需要注意</h2><span class="spacer"></span><span class="small muted">逾期最久</span></div>
-      ${lateOld.length?lateOld.map(b=>`<div class="bs clickrow" role="button" tabindex="0" onclick="BM='${b.show}';BF='late';go('bills')" onkeydown="if(event.key==='Enter')this.click()"><span>${esc(b.x.name)} <span class="small muted">${fmtMD(b.due)}</span></span><b style="color:var(--bad)">${money(b.x.amount)}</b></div>`).join(''):'<div class="small muted" style="margin-top:6px">目前沒有逾期的繳費 ✦</div>'}</div>
-    ${backupCard()}
+    ${backupNudge()}
     <div class="card o8"><h2>🍩 本月支出分類<span class="sub">點這裡看完整月報表 →</span></h2><div onclick="mg.view='mrep';mg.month=today().slice(0,7);go('manage')" style="cursor:pointer">${donut(mc)}</div></div>
     <div class="card o8"><h2>📈 淨資產變化（近 12 個月）</h2>${nwChart(12)}</div>
    </div></div>`;
@@ -2138,8 +2136,8 @@ const GUIDES={
    `<p>繳好了按「完成」${gN(1)}；這個月繳不出來按「延後」${gN(2)}，會挪到下個月。全部的到「🧾 繳費狀態」或「📅 行事曆」看。</p>`),
   gStep(8,'薪水、節金到了按「記好」',gC(gR(`<b style="flex:1">薪水</b>${gIn('48,237')}${gB('記好',{pr:1,hl:1,n:1})}`)+`<div class="gx-s" style="color:var(--brand-d);font-weight:700">已預扣 11月請假 $1,663</div>`,'💰 收入到期'),
    `<p>發薪日會出現提醒，<b>金額已經扣好上個月請假</b>（節金照加班頁的預估）。跟薪資條一樣就按「記好」${gN(1)}，不一樣先改數字。</p>`),
-  gStep(9,'備份、匯入、換手機',gR(`${gB('⬇️ 下載備份',{pr:1,hl:1,n:1})}`)+gR(`${gB('📥 匯入（Excel 或備份檔）',{n:2})}`),
-   `<ul><li><b>下載備份</b>${gN(1)}：帳、設定、薪資條圖片存成一個檔，放雲端或寄給自己。超過 14 天沒備份會紅字提醒。</li><li><b>📥 匯入</b>${gN(2)}：可以選 Excel（照範本）或備份檔（.json）。</li><li><b>換手機</b>：電腦下載備份 → LINE「傳給自己」到手機並下載 → 手機打開網站按「📥 匯入」選那個檔。</li></ul><p class="small muted">電腦和手機的資料不會自動同步，建議固定在一台記帳。</p>`),
+  gStep(9,'備份、匯入、換手機（在「🗂️ 資料」頁）',gR(`${gB('⬇️ 下載備份',{pr:1,hl:1,n:1})}`)+gR(`${gB('📥 匯入（Excel 或備份檔）',{n:2})}`),
+   `<p>備份和匯入都搬到左邊選單的「🗂️ 資料」頁；首頁只會在你超過 14 天沒備份時，跳出紅色提醒和「下載備份」鈕。</p><ul><li><b>下載備份</b>${gN(1)}：帳、設定、薪資條圖片存成一個檔，放雲端或寄給自己。超過 14 天沒備份會紅字提醒。</li><li><b>📥 匯入</b>${gN(2)}：可以選 Excel（照範本）或備份檔（.json）。</li><li><b>換手機</b>：電腦下載備份 → LINE「傳給自己」到手機並下載 → 手機打開網站，到「🗂️ 資料」頁按「📥 匯入」選那個檔。</li></ul><p class="small muted">電腦和手機的資料不會自動同步，建議固定在一台記帳。</p>`),
   gStep(10,'📌 本月總覽：一眼看完這個月',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:#e6f6ec"><td><span class="gx-n" style="background:var(--ok)">✓</span></td><td>11/10</td><td><b>薪水</b></td><td style="text-align:right">+$49,900</td></tr><tr style="background:#fdeceb"><td><span class="gx-n">1</span></td><td>11/1</td><td><b>零卡</b></td><td style="text-align:right">-$2,875</td></tr></table>`),
    `<p>首頁的「📌 本月總覽」把這個月要收、要繳的集中在一張卡片，由上到下：</p><ul><li><b>收入、要繳、生活費、預計結餘</b>：已收／預計、已繳／預計、已花／預算，跟月結表一樣。</li><li><b>本月繳費進度條</b>：綠＝已繳、黃＝已延後、灰＝待繳、紅＝逾期，按下面的小標籤看是哪幾筆。</li><li><b>待處理繳費</b>：每筆有期限、狀態，按「完成」${gN(1)}會記一筆帳，按「延後」挪到下個月；做完的收在「本月已處理」，按錯可以改回。</li><li><b>薪水、負債、儲蓄目標</b>：薪水打勾＝已收到；負債按「本月完成」。</li></ul><p>這裡打勾和「📒 月結表」是同一份，改哪邊另一邊都會跟著變。每天花了什麼，在最下面的「🧾 最近記帳紀錄」。按「放大看收支表 →」可以看完整的表。</p>`),
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
@@ -2284,7 +2282,7 @@ const GUIDES={
    `<p>新增、修改、刪除固定收支，請到左邊選單的「<b>🔁 固定收支</b>」頁。</p><p><b>勞健保（從薪水扣）金額要調整？</b>到「💰 薪資」頁的「✂️ 從薪水扣」，按那一項的「修改」，改好金額，再在「<b>新金額從哪個月開始算</b>」選月份（例：1 月調漲就選 1 月）；之前的月份保留舊金額，從那個月起用新金額，薪水的實領會跟著變。也可以在月結表點「薪水」格子，裡面每一項勞健保旁邊有「✏️ 改金額」。清空月份＝所有月份都改。薪水、勞健保、節金、績效已經集中在薪資頁，這裡的「每月固定收支」只剩房租、貸款、保險這類。</p><p>清單裡每一項的標籤和金額有顏色，一眼分得出來：<b style="color:#1f7a4d">收入＝綠</b>、<b style="color:#b4332e">支出＝紅</b>、<b style="color:#5a45c2">還負債＝紫</b>、<b style="color:#8a6200">從薪水扣＝黃</b>。</p><p>支出和還款會出現在「繳費狀態」；收入到了日期會在首頁提醒。「多久一次」可選每月、每 2 個月（例：水電）、每 4 個月（例：節金）、<b>每年</b>（例：牌照稅、燃料費、保險）——選「每年」後，再選<b>每年幾月繳</b>和幾號，到那個月才會出現在繳費狀態和月結表；只有一次的，開始和結束設同一個月。</p><p><b>✂️ 勞保、健保、職福金</b>：公司直接從薪水扣，你沒有另外去繳，所以「類型」要選<b>「✂️ 從薪水扣」</b>，不要選「支出」。這樣不會出現在繳費狀態、不算支出，月結表的薪水會直接顯示<b>扣完的實領</b>，下面有小字「扣勞健保等 $2,180」。</p>
     <ul><li>已經建成「支出」的：按那一項的「修改」→ 類型改成「從薪水扣」→ 儲存。這個月起已經按過「已繳」的紀錄會移到「最近刪除」，改由薪水扣，才不會扣兩次。</li><li>Excel 匯入：「固定收支」工作表的「類型」欄寫<b>從薪水扣</b>，「每月幾號」跟薪水同一天（例：10）。勞保、健保、職福可以分成三列。</li><li>要改金額：同一個地方按「修改」。改了只影響之後，已經記好的不會變。</li></ul>`),
   gStep(3,'下載備份、從備份還原',gR(`${gB('下載備份',{pr:1,hl:1,n:1})}${gB('從備份還原',{n:2})}`),
-   `<p>「下載備份」${gN(1)}會把帳、設定、圖片存成一個檔，請放到<b>這台電腦以外</b>的地方（雲端硬碟或寄給自己）。</p><p>換手機、換電腦或資料不見時，用「從備份還原」${gN(2)}或首頁的「📥 匯入」選備份檔，會<b>取代</b>目前的資料。</p>`),
+   `<p>「下載備份」${gN(1)}會把帳、設定、圖片存成一個檔，請放到<b>這台電腦以外</b>的地方（雲端硬碟或寄給自己）。</p><p>換手機、換電腦或資料不見時，用「從備份還原」${gN(2)}或上面的「📥 匯入」選備份檔，會<b>取代</b>目前的資料。</p>`),
   gStep(4,'資料存在哪裡',gC(gR(`<span>🔒</span><b>本機儲存 · 僅在此裝置此瀏覽器有效</b>`)),
    `<p>資料只存在這台電腦、這個瀏覽器，不會上傳、不會同步。換瀏覽器、無痕視窗都看不到；清除瀏覽資料會讓資料消失。<b>安裝成手機 App 後：iPhone 的 App 和原本的網頁各存各的、不會連動；Android 用 Chrome 安裝的通常共用同一份。</b></p>`),
   gStep(5,'安裝成手機 App',gC(gR(`<span>📲</span><b style="flex:1">安裝成手機 App</b>${gB('加入主畫面',{pr:1,n:1})}`)),
@@ -2347,6 +2345,7 @@ function renderOpts(){ page='opts'; nav();
      ${S.rules.length?`<table><tbody>${S.rules.map((x,i)=>`<tr><td>${esc(x.word)}</td><td>→ ${iconOf(x.category)} ${esc(x.category)}${x.who?`<span class="tag">${esc(x.who)}</span>`:''}</td><td><button class="danger" onclick="delRule(${i})">刪除</button></td></tr>`).join('')}</tbody></table>`:'<div class="muted small">還沒有記住任何詞</div>'}</div>
    <div class="card"><h2>👥 對象清單</h2><div class="quick" style="margin-bottom:8px"><input type="text" id="pIn" placeholder="例如：A同事" onkeydown="if(event.key==='Enter')addPerson()"><button class="primary" onclick="addPerson()" style="font-size:calc(15px*var(--fs))">新增</button></div>
      ${S.people.length?S.people.map((p,i)=>`<span class="tag" style="font-size:calc(14px*var(--fs));margin:2px 4px 2px 0">${esc(p)} <a href="#" onclick="delPerson(${i});return false" style="color:var(--bad);text-decoration:none">✕</a></span>`).join(''):'<div class="muted small">還沒有對象。打字記帳時，在最後加上對象名字，例如「還錢2000 A同事」</div>'}</div>`; }
+function backupNudge(){ const lb=S.lastBackup, d=lb?daysBetween(lb,today()):null; if(d!==null&&d<=14) return ''; return `<div class="card o8" style="border-color:var(--bad)"><div class="row"><b style="color:var(--bad)">💾 ${lb?`已經 ${d} 天沒備份了`:'還沒備份過'}</b><span class="spacer"></span><button class="primary" onclick="backup()">⬇️ 下載備份</button></div><div class="small muted" style="margin-top:6px">資料只在這個瀏覽器。⚠️ 備份檔有薪水資料，不要傳給別人。匯入、還原請到「🗂️ 資料」頁。</div></div>`; }
 function backupCard(){ const lb=S.lastBackup, d=lb?daysBetween(lb,today()):null;
   return `<div class="card o8"><div class="row"><h2 style="margin:0">💾 備份與匯入</h2><span class="spacer"></span><span class="small ${d===null||d>14?'':'muted'}" style="${d===null||d>14?'color:var(--bad);font-weight:700':''}">${lb?`上次 ${fmtMD(lb)}（${d===0?'今天':d+' 天前'}）`:'還沒備份過'}</span></div>
     <div class="small muted" style="margin:6px 0 8px">資料只在這台電腦這個瀏覽器，請定期下載備份，放在這台電腦以外的地方。備份檔裡有薪資條，不要傳給別人。</div>
@@ -3229,6 +3228,7 @@ function renderSettings(){
   page='settings'; nav();
   const trashN=R.filter(r=>r.deleted).length;
   $('#app').innerHTML=`
+   ${backupCard()}
    <div class="card"><h2>📥 匯入 Excel</h2>
      <div class="small" style="margin-bottom:8px">1. 先下載範本，照範本的欄位把資料貼進去（不用的工作表可以留空）　2. 選檔案匯入，會先給你預覽，按「確定匯入」才會加進去</div>
      <div class="row"><button onclick="downloadTemplate()">下載範本</button><button class="primary" onclick="$('#xlsFile').click()">選擇檔案匯入（Excel 或備份檔）</button><input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden onchange="importExcel(this)"></div>
