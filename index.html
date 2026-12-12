@@ -734,7 +734,8 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   { const iv=s.inv&&typeof s.inv==='object'?s.inv:{}; s.inv={hold:(Array.isArray(iv.hold)?iv.hold:[]).filter(h=>h&&/^[\w-]{1,40}$/.test(String(h.id))&&String(h.name||'').trim()).slice(0,200).map(h=>({id:String(h.id),kind:['tw','us','etf','fund','other'].includes(h.kind)?h.kind:'other',name:String(h.name).trim().slice(0,24),qty:Number(h.qty)>0?Number(h.qty):0,cost:Number(h.cost)>0?Number(h.cost):0,price:Number(h.price)>0?Number(h.price):0,cur:/^[A-Z]{3}$/.test(String(h.cur))?String(h.cur):'TWD',pd:/^\d{4}-\d{2}-\d{2}$/.test(String(h.pd||''))?h.pd:''}))}; }
   return s; }
 function dayOk(v){const n=Math.floor(Number(v));return n>=1&&n<=31?n:0;}
-function loadR(){try{const a=JSON.parse(localStorage.getItem(KEY_R));return Array.isArray(a)?a:[];}catch(e){return [];}}
+function cleanR(a){ /* 壞掉的紀錄（不是物件、沒日期）直接丟掉，免得整個 App 打不開 */ return Array.isArray(a)?a.filter(r=>r&&typeof r==='object'&&typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}/.test(r.date)).map(r=>{ r.amount=Number.isFinite(+r.amount)?+r.amount:0; if(typeof r.item!=='string') r.item=r.item==null?'':String(r.item); if(!r.category||typeof r.category!=='string') r.category=r.type==='income'?'其他收入':r.type==='transfer'?'轉帳':r.type==='adjust'?'校正':'其他'; return r; }):[]; }
+function loadR(){try{return cleanR(JSON.parse(localStorage.getItem(KEY_R)));}catch(e){return [];}}
 function loadS(){try{return fixS(Object.assign(defaultS(),JSON.parse(localStorage.getItem(KEY_S))||{}));}catch(e){return defaultS();}}
 function persist(){try{localStorage.setItem(KEY_R,JSON.stringify(R));localStorage.setItem(KEY_S,JSON.stringify(S));
   const used=(localStorage.getItem(KEY_R)||'').length+(localStorage.getItem(KEY_S)||'').length;
