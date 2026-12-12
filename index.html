@@ -713,6 +713,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   if(!Array.isArray(s.phrases)||(s.phrases.length===1&&s.phrases[0]==='平日加班2H')) s.phrases=['吃飯','平日加班','休息加班']; s.phrases=[...new Set(s.phrases.map(x=>String(x??'').trim().slice(0,30)).filter(Boolean))].slice(0,40);
   s.lastBackup=/^\d{4}-\d{2}-\d{2}$/.test(String(s.lastBackup||''))?s.lastBackup:'';
   s.sumSeen=/^\d{4}-\d{2}$/.test(String(s.sumSeen||''))?s.sumSeen:'';
+  s.calcFold=!!s.calcFold;
   { const ob=isObj(s.budget)?s.budget:{}, cats={}; if(isObj(ob.cats)) Object.entries(ob.cats).forEach(([c,v])=>{ if(EXP.includes(c)&&Number(v)>0) cats[c]=Math.round(Number(v)); });
     s.budget={living:Number(ob.living)>0?Math.round(Number(ob.living)):0,cats}; }
   s.look={theme:isObj(s.look)&&THEMES[s.look.theme]?s.look.theme:'banana',font:isObj(s.look)?fontKey(s.look.font):'sans',fs:isObj(s.look)&&Number(s.look.fs)>=.8&&Number(s.look.fs)<=1.8?Math.round(Number(s.look.fs)*10)/10:1};
@@ -2312,7 +2313,7 @@ const GUIDES={
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
-   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`),
+   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>收合</b>：試算卡片右上角按「▾ 收合」只留一行摘要（預計花、會剩），要用再按「▸ 展開」；收合狀態會記住。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`),
   gStep(13,'💡 預算超支提醒','',`<p>記帳時，本月「生活費」或某個分類花到 <b>70%／90%／100%</b> 會跳提醒；首頁也會出現「預算提醒」小卡，列出快用完的項目。預算在首頁「改預算」設定：視窗裡每一類旁邊會直接顯示<b>本月已花多少、剩多少</b>，並用目前的花費速度粗估月底會不會超支。只填分類、沒填總額也可以，首頁會列出每一類的進度。⚠️ 預估是照到目前為止的平均推算，房租、旅遊等一次花很多的項目會讓預估偏高，僅供參考。</p>`)]},
  cal:{t:'行事曆使用說明',steps:()=>[
   gStep(1,'五種看法',gR(`<span class="seg" style="display:inline-flex"><button class="on" style="padding:3px 10px;font-size:calc(12px*var(--fs))">月檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">週檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">清單檢視</button></span>${gN(1)}`),
@@ -2758,7 +2759,8 @@ let CALC=null;
 function calcInit(){ if(CALC&&!CALC.baseEdited) CALC.base=String(Math.round(cashOnHand())); if(!CALC) CALC={base:String(Math.round(cashOnHand())),days:'7',name:'這週計畫',items:[{n:'飯錢',e:'150*7'},{n:'油錢',e:'200'}]}; return CALC; }
 function calcCard(){ const C=calcInit(), base=calcEval(C.base), vals=C.items.map(it=>calcEval(it.e)), bad=vals.some(v=>Number.isNaN(v))||Number.isNaN(base), tot=vals.reduce((a,v)=>a+(v||0),0), left=(base||0)-tot;
   const plans=S.plans.slice().reverse().slice(0,3);
-  return `<div class="card o4 calc"><div class="row"><h2 style="margin:0">🧮 試算</h2><span class="spacer"></span><a href="#" class="small" onclick="CALC=null;rerender();return false">重來</a></div>
+  if(S.calcFold) return `<div class="card o4 calc"><div class="row"><h2 style="margin:0">🧮 試算</h2><span class="small muted">預計花 ${money(tot)}・會剩 ${bad?'—':bm(left)}${plans.length?`・${plans.length} 個計畫`:''}</span><span class="spacer"></span><button onclick="calcFold()" style="padding:4px 12px" aria-expanded="false">▸ 展開</button></div></div>`;
+  return `<div class="card o4 calc"><div class="row"><h2 style="margin:0">🧮 試算</h2><span class="spacer"></span><a href="#" class="small" onclick="CALC=null;rerender();return false">重來</a><button onclick="calcFold()" style="padding:4px 12px" aria-expanded="true">▾ 收合</button></div>
     <div class="grid" style="grid-template-columns:1fr 90px;margin-top:6px"><div><label class="f">手上有多少 <span class="small muted" style="font-weight:400">（預設＝身上現金）</span></label><input type="text" inputmode="decimal" value="${esc(C.base)}" oninput="CALC.base=this.value;CALC.baseEdited=true;calcUpd()" placeholder="例：2000"></div><div><label class="f">幾天</label><input type="number" inputmode="numeric" value="${esc(C.days)}" oninput="CALC.days=this.value"></div></div>
     <div style="margin-top:8px">${C.items.map((it,i)=>`<div class="crow"><input type="text" value="${esc(it.n)}" placeholder="項目" oninput="CALC.items[${i}].n=this.value" style="width:34%"><input type="text" value="${esc(it.e)}" placeholder="例：150*7" oninput="CALC.items[${i}].e=this.value;calcUpd()" style="flex:1"><b class="cv" id="cv${i}">${Number.isNaN(vals[i])?'算式看不懂':vals[i]===null?'':money(vals[i])}</b><button onclick="CALC.items.splice(${i},1);rerender()" aria-label="刪除這列">✕</button></div>`).join('')}
       <button onclick="CALC.items.push({n:'',e:''});rerender()" style="margin-top:4px;padding:4px 12px;font-size:calc(13px*var(--fs))">＋ 加一列</button></div>
@@ -2767,6 +2769,7 @@ function calcCard(){ const C=calcInit(), base=calcEval(C.base), vals=C.items.map
     <div class="row" style="margin-top:8px;flex-wrap:nowrap"><input type="text" value="${esc(C.name)}" oninput="CALC.name=this.value" placeholder="計畫名稱" style="flex:1"><button class="primary" onclick="planSave()" style="flex:none">✅ 照計畫執行</button></div>
     <div class="small muted" style="margin-top:4px">可以打 + − × ÷ 和括號，例如 150*7、(80+70)*5。只是試算，按「照計畫執行」才會存成計畫，不會記帳。</div>
     ${plans.length?`<div class="dayh" style="margin-top:10px"><span>進行中的計畫</span></div>${plans.map(planRow).join('')}`:''}</div>`; }
+function calcFold(){ S.calcFold=!S.calcFold; persist(); rerender(); }
 function calcUpd(){ const C=CALC; if(!C) return; const base=calcEval(C.base), vals=C.items.map(it=>calcEval(it.e)), bad=vals.some(v=>Number.isNaN(v))||Number.isNaN(base), tot=vals.reduce((a,v)=>a+(v||0),0), left=(base||0)-tot;
   vals.forEach((v,i)=>{ const el=$('#cv'+i); if(el) el.textContent=Number.isNaN(v)?'算式看不懂':v===null?'':money(v); });
   if($('#cTot')) $('#cTot').textContent=money(tot); const L=$('#cLeft'); if(L){ L.textContent=bad?'—':bm(left); L.style.color=left<0?'var(--bad)':'var(--ok)'; } const W=$('#cWarn'); if(W) W.textContent=left<0&&!bad?'⚠️ 不夠用，差 '+money(-left):''; }
