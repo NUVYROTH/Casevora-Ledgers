@@ -1184,6 +1184,7 @@ function renderMonthReport(){
   return `<div class="row" style="margin-bottom:10px"><select style="width:auto" onchange="mg.month=this.value+'-'+mg.month.slice(5);renderManage()">${ys.map(v=>`<option ${v===y?'selected':''}>${v}</option>`).join('')}</select><span>年</span>
       <select style="width:auto" onchange="mg.month=mg.month.slice(0,4)+'-'+this.value;renderManage()">${[...Array(12)].map((_,i)=>`<option value="${p2(i+1)}" ${p2(i+1)===m?'selected':''}>${i+1}</option>`).join('')}</select><span>月</span></div>
     <div class="stats">${tile('in',t.i,'當月收入',cmpLine(t.i,pt.i,true))}${tile('out',t.o,'當月支出',cmpLine(t.o,pt.o,false))}${tile('',t.b,'當月結餘',cmpLine(t.b,pt.b,true))}</div>
+    ${(()=>{ const ly=monthTotals(String(+y-1)+'-'+m); if(!ly.i&&!ly.o) return ''; return `<div class="small" style="margin-top:8px"><b>📆 跟去年同月（${+y-1} 年 ${+m} 月）比</b><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 12px;margin-top:2px"><div>收入${cmpLine(t.i,ly.i,true,'去年同月')}</div><div>支出${cmpLine(t.o,ly.o,false,'去年同月')}</div></div></div>`; })()}
     <div class="muted small" style="margin-top:6px">儲蓄率 ${rateTxt(t.i,t.o)}（結餘 ÷ 收入）。轉帳、存進儲蓄目標、跟朋友借還不算收支；還貸款算支出。</div>
     <div class="dayh" style="margin-top:14px"><span>📉 每日支出趨勢</span></div>${dayTrend(ym,daily)}
     <div class="dayh" style="margin-top:10px"><span>🍩 消費分類</span></div>${donut(catTotals(rs))}
@@ -2402,7 +2403,7 @@ const GUIDES={
    `<p>上面選<b>月、季、年</b>${gN(1)}，跟上一期比。</p><ul><li><b>總支出、每日平均</b>，和上期比多還是少。</li><li><b>固定 vs 變動</b>：房租、帳單、還款、每月固定收支算固定；吃飯、購物等日常花費算變動。</li><li><b>花最多的前 10 名</b>，點一下可以修改。</li><li><b>各分類 vs 上期</b>，選「月」時還會看分類預算剩多少。</li></ul>`),
   gStep(4,'搜尋與修改',gC(gR(`${gIn('🔍 午餐',1)}${gIn('全部類型 ▾')}`)+gR(`<span>🍙</span><b style="flex:1">午餐</b><b style="color:var(--bad)">-$120</b>`)),
    `<p>打關鍵字（項目、分類、對象、帳戶都可以），也可以選類型和日期範圍。點結果就能修改或刪除；修改頁面<b>右上角「儲存」就在「刪除」旁邊</b>（下面也有一顆「儲存」），改完按儲存。</p><p><b>一次刪很多筆</b>：右上按「☑ 多選刪除」，打勾後按「🗑 刪除選取的」，會放進「最近刪除」30 天內可救回。</p><p>要匯出給 Excel，到「設定 → 匯出 CSV」。</p>`),
-  gStep(6,'🖨️ 列印／存成 PDF','',`<p>月報表、年報表、消費分析右上有「🖨️ 列印」，會只印報表內容，選印表機或「另存為 PDF」即可，實際效果依瀏覽器而定。⚠️ 報表含收支金額，分享前先想想。</p>`)]},
+  gStep(6,'🖨️ 列印／存成 PDF','',`<p>月報表、年報表、消費分析右上有「🖨️ 列印」，會只印報表內容，選印表機或「另存為 PDF」即可，實際效果依瀏覽器而定。⚠️ 報表含收支金額，分享前先想想。月報表也會列出「跟去年同月」的收入、支出比較。</p>`)]},
  opts:{t:'常用選項使用說明',steps:()=>[
   gStep(1,'快速記帳常用語',gC(gR(`${gIn('平日加班2H')}${gB('↑')}${gB('↓')}${gB('儲存',{n:1})}${gB('刪除',{rd:1,n:2})}`)),
    `<p>直接改字按「儲存」${gN(1)}；↑↓ 調整在首頁出現的順序；不要的按「刪除」${gN(2)}。</p><p>從首頁常用語旁邊的「編輯」進來的話，<b>新增完會自動回到首頁</b>；上面也有「← 返回首頁」。</p>`),
@@ -2427,7 +2428,7 @@ const GUIDES={
    `<p>資料頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>🍎 <b>iPhone：原本網頁裡的資料，App 不會連動</b>。App 和網頁各存各的、不會同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。</p><p>🤖 <b>Android（Chrome）：通常是同一份資料</b>，原本的帳裝完就在，不用搬，在 App 或網頁記的都會一起出現。如果是用別的瀏覽器（例如 Samsung Internet）裝的，或 App 裡找不到原本的帳，就照 iPhone 的方式備份再還原。因為是同一份，清除 Chrome 網站資料會讓 App 的資料一起消失。</p><p>⚡ <b>長按桌面的記帳幫手圖示（Android Chrome）</b>，會跳出捷徑：快速記帳、繳費狀態、行事曆與月結表、加班與請假，點一下直接開到那一頁；快速記帳會把游標放進輸入框，馬上打「午餐120」就能記。這是網頁能做到最接近桌面小工具的方式（網頁做不出真正的小工具）。有的手機桌面不支援長按捷徑，那就用「加入主畫面」的方式，再多放一個圖示。</p><p>備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`),
   gStep(6,'電腦手機連線（claude.ai 雲端版）',gC(gR(`<span>☁️</span><b style="flex:1">雲端同步</b><span class="gx-s">已同步</span>`)),
    `<p>另外有一份<b>claude.ai 雲端版</b>，電腦和手機用<b>同一個 claude.ai 帳號</b>開同一個網址，資料會自動同步。網址：<b style="word-break:break-all">https://claude.ai/artifact/NDWbNxqtpmpmrpy8tG21tj</b>（私人，只有你的帳號開得了，之後更新也不會換網址）。</p><ol><li>先在這個網站「下載備份」。</li><li>到雲端版的設定按「匯入」選備份檔，只要做一次，另一台會自動拿到。</li><li>右下角小標籤會顯示「已同步」；兩台改到不同內容時會讓你選用哪一邊。</li><li>🖼️ <b>背景圖每台各自設定，不會同步</b>：手機和電腦可以放不同的背景。</li></ol><p>⚠️ 雲端版和這個網站的資料是<b>各自獨立</b>的兩份，不會互相同步；照片附件也不同步。備份檔有薪水等資料，不要分享給別人。</p>`),
-  gStep(7,'🔒 App 鎖（本機畫面鎖）','',`<p>在這頁設定數字密碼，打開 App 或離開一段時間後要輸入才能看。<b>它只是擋住畫面，不是加密</b>；密碼<b>無法找回</b>，忘記只能清除本機資料（先有備份才不會全沒）。鎖不會放進備份檔、也不會同步，每台裝置各自設定。</p>`)]}
+  gStep(7,'🔒 App 鎖（本機畫面鎖）','',`<p>在這頁設定數字密碼，打開 App 或離開一段時間後要輸入才能看。<b>它只是擋住畫面，不是加密</b>；開啟時會給一組<b>救援碼</b>（只顯示一次，請抄在紙上）：忘記密碼時，在鎖定畫面按「忘記密碼？」輸入救援碼就能重設，資料不會被清掉。救援碼也弄丟，才只能清除本機資料，所以開啟前會先要你下載一次備份。鎖和救援碼不會放進備份檔、也不會同步，每台裝置各自設定。</p><p>🔐 備份也可以選「下載加密備份」用密碼保護（備份裡有薪水）；還原時會問密碼。⚠️ 備份密碼無法找回。</p>`)]}
 };
 const GUIDE_KEY='casevoraXiaozhang_guide_';
 function guideBox(k){ const g=GUIDES[k]; if(!g) return ''; let open=false; try{ open=localStorage.getItem(GUIDE_KEY+k)==='1'; }catch(e){}
@@ -2489,6 +2490,7 @@ function backupCard(){ const lb=S.lastBackup, d=lb?daysBetween(lb,today()):null;
   return `<div class="card o8"><div class="row"><h2 style="margin:0">💾 備份與匯入</h2><span class="spacer"></span><span class="small ${d===null||d>14?'':'muted'}" style="${d===null||d>14?'color:var(--bad);font-weight:700':''}">${lb?`上次 ${fmtMD(lb)}（${d===0?'今天':d+' 天前'}）`:'還沒備份過'}</span></div>
     <div class="small muted" style="margin:6px 0 8px">資料只在這台電腦這個瀏覽器，請定期下載備份，放在這台電腦以外的地方。備份檔裡有薪資條，不要傳給別人。</div>
     <button class="primary" onclick="backup()" style="width:100%">⬇️ 下載備份</button>
+    <button onclick="backup(true)" style="width:100%;margin-top:8px">🔐 下載加密備份（用密碼保護）</button><div class="small muted" style="margin-top:4px">備份裡有薪水，要放雲端或傳給自己的別台裝置時建議用加密的。⚠️ 備份密碼無法找回。</div>
     <button onclick="$('#xlsFileHome').click()" style="width:100%;margin-top:8px">📥 匯入（Excel 或備份檔）</button><input type="file" id="xlsFileHome" accept=".xlsx,.xls,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden onchange="importExcel(this)">
     <div class="small muted" style="margin-top:6px">可以選 <b>Excel</b>（要用<a href="#" onclick="downloadTemplate();return false">範本格式</a>，會先預覽）或<b>備份檔</b>（.json，會整個換成備份的內容，換手機用這個）。</div></div>`; }
 
@@ -3442,13 +3444,23 @@ function exportCSV(){
   const csv=[head,...rows].map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
   download('﻿'+csv,`xiaozhang_${today()}.csv`,'text/csv;charset=utf-8');
 }
-async function backup(){ const photos={}; let miss=0; for(const id of allPhIds()){ try{ const u=await phGet(id); if(u) photos[id]=u; else miss++; }catch(e){ miss++; } }
+function b64e(buf){ const u=new Uint8Array(buf); let s=''; for(let i=0;i<u.length;i+=8192) s+=String.fromCharCode.apply(null,u.subarray(i,i+8192)); return btoa(s); }
+function b64d(t){ const s=atob(t), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; }
+async function pwKey(pw,salt){ const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']); return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:200000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+function askPw(title,confirm2){ return new Promise(res=>{ const m=document.createElement('div'); m.className='modal'; m.innerHTML=`<div class="box"><h2 style="margin-top:0">${title}</h2>${confirm2?`<div class="notice small" style="margin-bottom:8px">⚠️ 這個密碼<b>無法找回</b>，忘記就打不開這份備份。請抄在紙上。</div>`:''}<label class="f">密碼（至少 6 個字）</label><input type="password" id="pwA" autocomplete="off">${confirm2?`<label class="f">再輸入一次</label><input type="password" id="pwB" autocomplete="off">`:''}<div class="row" style="margin-top:12px;justify-content:flex-end"><button id="pwC">取消</button><button class="primary" id="pwO">確定</button></div></div>`; document.body.appendChild(m);
+  const done=v=>{ m.remove(); res(v); }; m.querySelector('#pwC').onclick=()=>done(null);
+  m.querySelector('#pwO').onclick=()=>{ const a=m.querySelector('#pwA').value; if(a.length<6){ alert('密碼至少 6 個字'); return; } if(confirm2&&a!==m.querySelector('#pwB').value){ alert('兩次輸入的密碼不一樣'); return; } done(a); }; setTimeout(()=>m.querySelector('#pwA').focus(),50); }); }
+async function encBackup(obj,pw){ const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)); const key=await pwKey(pw,salt); const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify(obj))); return {app:'casevoraXiaozhang',enc:1,exportedAt:new Date().toISOString(),salt:b64e(salt),iv:b64e(iv),data:b64e(ct)}; }
+async function decBackup(d){ const pw=await askPw('🔐 這是加密備份，請輸入密碼',false); if(pw===null) return null; try{ const key=await pwKey(pw,b64d(d.salt)); const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64d(d.iv)},key,b64d(d.data)); return JSON.parse(new TextDecoder().decode(pt)); }catch(e){ alert('密碼不對，或檔案壞掉了'); return null; } }
+async function backup(enc){ if(enc&&!(window.crypto&&crypto.subtle)){ alert('這個瀏覽器不支援加密備份'); return; } let pw=null; if(enc){ pw=await askPw('🔐 加密備份：設定備份密碼',true); if(pw===null) return; } const photos={}; let miss=0; for(const id of allPhIds()){ try{ const u=await phGet(id); if(u) photos[id]=u; else miss++; }catch(e){ miss++; } }
   S.lastBackup=today(); persist(); if(page==='home') renderHome();
-  download(JSON.stringify({app:'casevoraXiaozhang',version:2,exportedAt:new Date().toISOString(),records:live(),settings:S,photos},null,1),`xiaozhang_backup_${today()}.json`,'application/json');
+  const payload={app:'casevoraXiaozhang',version:2,exportedAt:new Date().toISOString(),records:live(),settings:S,photos};
+  if(enc){ try{ download(JSON.stringify(await encBackup(payload,pw)),`xiaozhang_backup_enc_${today()}.json`,'application/json'); flash('加密備份下載了 🔐　請記住備份密碼'); }catch(e){ alert('加密失敗：'+e.message); } }
+  else download(JSON.stringify(payload,null,1),`xiaozhang_backup_${today()}.json`,'application/json');
   if(miss) alert(`有 ${miss} 張圖片讀不到，沒有放進備份。`); }
 function restore(inp){ const f=inp.files[0]; inp.value=''; if(f) restoreFile(f); }
 function restoreFile(f){ const fr=new FileReader();
-  fr.onload=async()=>{ let d; try{ d=JSON.parse(fr.result); if(!d||d.app!=='casevoraXiaozhang'||!Array.isArray(d.records)) throw 0; }catch(e){ alert('無法讀取：這不是本工具的備份檔。'); return; }
+  fr.onload=async()=>{ let d; try{ d=JSON.parse(fr.result); if(d&&d.app==='casevoraXiaozhang'&&d.enc===1){ d=await decBackup(d); if(!d) return; } if(!d||d.app!=='casevoraXiaozhang'||!Array.isArray(d.records)) throw 0; }catch(e){ alert('無法讀取：這不是本工具的備份檔。'); return; }
     const bad=d.records.some(r=>!r||!/^\d{4}-\d{2}-\d{2}$/.test(r.date||'')||!(Number(r.amount)>0)||!['income','expense','transfer','adjust','debt','save'].includes(r.type)||(r.type==='save'&&!/^[\w-]{1,40}$/.test(String(r.goal)))||(r.type==='debt'&&(!DEBT_OP[r.op]||!/^[\w-]{1,40}$/.test(String(r.debt))))); if(bad){ alert('無法還原：備份檔內有格式不正確的紀錄。'); return; }
     const photos={}; if(d.photos&&typeof d.photos==='object') Object.entries(d.photos).forEach(([id,u])=>{ if(/^[\w-]{1,60}$/.test(id)&&typeof u==='string'&&/^data:image\/(jpeg|png|webp|gif);base64,/.test(u)) photos[id]=u; });
     if(!confirm(`備份檔內有 ${d.records.length} 筆紀錄${Object.keys(photos).length?`、${Object.keys(photos).length} 張圖片`:''}。\n還原會「取代」目前瀏覽器中的 ${live().length} 筆紀錄和設定，目前「最近刪除」裡的 ${trashList().length} 筆也會一併被取代，確定嗎？`)) return;
@@ -3503,25 +3515,33 @@ function showLock(){ const c=lockCfg(); if(!c||document.getElementById('lockov')
   const tryIt=()=>{ if(Date.now()<LOCK_WAIT){ msg.textContent=`試太多次了，請 ${Math.ceil((LOCK_WAIT-Date.now())/1000)} 秒後再試`; return; }
     if(lockHash(inp.value,c.salt)===c.h){ LOCK_FAIL=0; o.remove(); return; } LOCK_FAIL++; inp.value=''; if(LOCK_FAIL>=5){ LOCK_WAIT=Date.now()+30000; LOCK_FAIL=0; msg.textContent='錯太多次，請等 30 秒再試'; } else msg.textContent=`密碼不對（還可以試 ${5-LOCK_FAIL} 次）`; inp.focus(); };
   o.querySelector('#lkOk').onclick=tryIt; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') tryIt(); }); setTimeout(()=>inp.focus(),50);
-  o.querySelector('#lkForgot').onclick=e=>{ e.preventDefault(); msg.style.color='var(--ink,#333)'; msg.innerHTML='密碼沒辦法找回。要重設，只能<b>清掉這個瀏覽器裡的全部資料</b>（記帳紀錄、設定都會消失），之後可用備份檔還原。<br><button class="danger" id="lkWipe" style="margin-top:8px">我已經有備份，清除全部並重設</button>';
-    const w=o.querySelector('#lkWipe'); let armed=false; w.onclick=()=>{ if(!armed){ armed=true; w.textContent='再按一次確認（無法復原）'; return; } try{ localStorage.removeItem(LOCK_KEY); localStorage.removeItem(KEY_R); localStorage.removeItem(KEY_S); indexedDB.deleteDatabase('casevoraLedgerPhotos'); }catch(_){} location.reload(); }; }; }
+  o.querySelector('#lkForgot').onclick=e=>{ e.preventDefault(); msg.style.color='var(--ink,#333)'; const rcBox=c.rh?`<div style="margin-bottom:10px"><b>有救援碼？</b><input id="rcIn" placeholder="XXXX-XXXX-XXXX" autocomplete="off" style="margin-top:4px;letter-spacing:.1em;font-size:max(16px,calc(17px*var(--fs,1)))"><input type="password" id="rcP1" inputmode="numeric" maxlength="6" placeholder="新密碼（數字）" style="margin-top:4px;font-size:max(16px,calc(17px*var(--fs,1)))"><button class="primary" id="rcGo" style="width:100%;margin-top:6px">用救援碼重設密碼</button></div><hr>`:''; msg.innerHTML=rcBox+'沒有救援碼的話，密碼沒辦法找回。要重設，只能<b>清掉這個瀏覽器裡的全部資料</b>（記帳紀錄、設定都會消失），之後可用備份檔還原。<br><button class="danger" id="lkWipe" style="margin-top:8px">我已經有備份，清除全部並重設</button>';
+    const rg=o.querySelector('#rcGo'); if(rg) rg.onclick=()=>{ const code=o.querySelector('#rcIn').value, np=o.querySelector('#rcP1').value; if(lockHash(rcNorm(code),c.rs)!==c.rh){ alert('救援碼不對'); return; } if(!/^\d{4,6}$/.test(np)){ alert('新密碼要是 4～6 位數字'); return; } const salt=Math.random().toString(36).slice(2,10); try{ localStorage.setItem(LOCK_KEY,JSON.stringify(Object.assign({},c,{salt,h:lockHash(np,salt)}))); }catch(_){ alert('這個瀏覽器不能儲存'); return; } LOCK_FAIL=0; o.remove(); flash('密碼重設好了 🔓　請記住新密碼'); };
+    const w=o.querySelector('#lkWipe'); let armed=false; w.onclick=()=>{ if(!armed){ armed=true; w.textContent='再按一次確認（無法復原）'; return; } try{ localStorage.removeItem(LOCK_KEY); localStorage.removeItem(KEY_R); localStorage.removeItem(KEY_S); indexedDB.deleteDatabase('casevoraLedgerPhotos'); localStorage.setItem('casevora_afterwipe','1'); }catch(_){} location.reload(); }; }; }
 function lockNow(){ if(lockCfg()) showLock(); }
 document.addEventListener('visibilitychange',()=>{ const c=lockCfg(); if(!c) return; if(document.hidden){ LOCK_HID=Date.now(); } else if(c.auto>0&&LOCK_HID&&Date.now()-LOCK_HID>c.auto*60000){ showLock(); } });
 function lockCardHTML(){ if(window.CLOUD) return ''; const c=lockCfg();
-  return `<div class="card"><h2>🔒 App 鎖（數字密碼）</h2><div class="small muted" style="margin-bottom:8px">打開記帳幫手要先輸入 4～6 位數字密碼。⚠️ 它只能擋住「順手翻看」，<b>不是加密</b>，資料仍存在這個瀏覽器裡；密碼只記在這台裝置，換手機要重設，也不會放進備份檔。忘記密碼無法找回，只能清除這個瀏覽器的全部資料。</div>
+  return `<div class="card"><h2>🔒 App 鎖（數字密碼）</h2><div class="small muted" style="margin-bottom:8px">打開記帳幫手要先輸入 4～6 位數字密碼。⚠️ 它只能擋住「順手翻看」，<b>不是加密</b>，資料仍存在這個瀏覽器裡；密碼只記在這台裝置，換手機要重設，也不會放進備份檔。開啟時會給你一組<b>救援碼</b>（抄在紙上），忘記密碼可用它重設；救援碼也弄丟，才只能清除這個瀏覽器的全部資料（所以開啟前會要你先備份）。</div>
     ${c?`<div class="notice small" style="margin-bottom:8px">✅ 已開啟 App 鎖（${c.auto>0?`離開超過 ${c.auto} 分鐘自動上鎖`:'只有重新開啟時上鎖'}）</div>`:''}
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${c?`<div><label class="f">目前密碼</label><input type="password" id="lkOld" inputmode="numeric" maxlength="6" autocomplete="off"></div>`:''}
       <div><label class="f">${c?'新密碼':'設定密碼'}（4～6 位數字）</label><input type="password" id="lkNew" inputmode="numeric" maxlength="6" autocomplete="off"></div>
       <div><label class="f">再輸入一次</label><input type="password" id="lkNew2" inputmode="numeric" maxlength="6" autocomplete="off"></div>
       <div><label class="f">自動上鎖</label><select id="lkAuto">${[[0,'只有重新開啟時'],[1,'離開 1 分鐘後'],[5,'離開 5 分鐘後'],[15,'離開 15 分鐘後']].map(([v,n])=>`<option value="${v}" ${(c?c.auto:5)===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
-    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="lockSave()">${c?'更改密碼／設定':'開啟 App 鎖'}</button>${c?`<button onclick="lockNow()">🔒 立即上鎖</button><button class="danger" onclick="lockOff()">關閉 App 鎖</button>`:''}</div></div>`; }
-function lockSave(){ const c=lockCfg(), pin=$('#lkNew').value, pin2=$('#lkNew2').value, auto=Number($('#lkAuto').value)||0;
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="lockSave()">${c?'更改密碼／設定':'開啟 App 鎖'}</button>${c?`<button onclick="lockNow()">🔒 立即上鎖</button><button onclick="lockRc()">🆘 重新產生救援碼</button><button class="danger" onclick="lockOff()">關閉 App 鎖</button>`:''}</div></div>`; }
+const RC_AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function rcNew(){ const a=crypto.getRandomValues(new Uint8Array(12)); let t=''; a.forEach(x=>t+=RC_AL[x%RC_AL.length]); return t.match(/.{4}/g).join('-'); }
+function rcNorm(t){ return String(t||'').toUpperCase().replace(/[^A-Z0-9]/g,''); }
+function rcShow(code){ const m=document.createElement('div'); m.className='modal'; m.innerHTML=`<div class="box"><h2 style="margin-top:0">🆘 你的救援碼</h2><div style="font-size:calc(26px*var(--fs));font-weight:800;letter-spacing:2px;text-align:center;margin:10px 0;word-break:break-all">${code}</div><div class="notice small">⚠️ <b>只會顯示這一次。</b>請抄在紙上、放在安全的地方（不要拍照存在這支手機）。忘記密碼時，輸入它就能重設密碼，資料不會被清掉；任何人拿到它也能重設，所以要保管好。</div><label style="display:flex;gap:8px;margin-top:10px;align-items:center"><input type="checkbox" id="rcOk" style="width:auto"> 我已經抄下來了</label><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="primary" id="rcGo">完成</button></div></div>`; document.body.appendChild(m); m.querySelector('#rcGo').onclick=()=>{ if(!m.querySelector('#rcOk').checked){ alert('請先抄下救援碼並勾選'); return; } m.remove(); }; }
+function lockRc(){ const c=lockCfg(); if(!c) return; if(lockHash($('#lkOld').value,c.salt)!==c.h){ alert('請先在「目前密碼」填對密碼'); return; } const code=rcNew(), rs=Math.random().toString(36).slice(2,10); try{ localStorage.setItem(LOCK_KEY,JSON.stringify(Object.assign({},c,{rs,rh:lockHash(rcNorm(code),rs)}))); }catch(e){ alert('這個瀏覽器不能儲存'); return; } renderSettings(); rcShow(code); }
+async function lockSave(){ const c=lockCfg(), pin=$('#lkNew').value, pin2=$('#lkNew2').value, auto=Number($('#lkAuto').value)||0;
   if(c){ const old=$('#lkOld').value; if(lockHash(old,c.salt)!==c.h){ alert('目前密碼不對'); return; } if(!pin&&!pin2){ try{ localStorage.setItem(LOCK_KEY,JSON.stringify(Object.assign({},c,{auto}))); }catch(e){} renderSettings(); flash('自動上鎖設定好了 ✦'); return; } }
   if(!/^\d{4,6}$/.test(pin)){ alert('密碼要是 4～6 位數字'); return; } if(pin!==pin2){ alert('兩次輸入的密碼不一樣'); return; }
-  const salt=Math.random().toString(36).slice(2,10); try{ localStorage.setItem(LOCK_KEY,JSON.stringify({salt,h:lockHash(pin,salt),auto})); }catch(e){ alert('這個瀏覽器不能儲存（可能是無痕視窗），App 鎖沒有開啟'); return; }
-  renderSettings(); flash('App 鎖開啟了 🔒　請記住密碼'); }
+  if(!c&&!S.lastBackup){ alert('開啟 App 鎖前，要先下載一次備份（萬一忘記密碼才救得回來）。現在幫你下載，下載完再按一次「開啟 App 鎖」。'); await backup(); return; }
+  const salt=Math.random().toString(36).slice(2,10), code=c&&c.rh?null:rcNew(), rs=c&&c.rs||Math.random().toString(36).slice(2,10), rh=c&&c.rh||lockHash(rcNorm(code),rs); try{ localStorage.setItem(LOCK_KEY,JSON.stringify({salt,h:lockHash(pin,salt),auto,rs,rh})); }catch(e){ alert('這個瀏覽器不能儲存（可能是無痕視窗），App 鎖沒有開啟'); return; }
+  renderSettings(); flash(c?'密碼改好了 🔒':'App 鎖開啟了 🔒'); if(code) rcShow(code); }
 function lockOff(){ const c=lockCfg(); if(!c) return; const old=$('#lkOld').value; if(lockHash(old,c.salt)!==c.h){ alert('請先在「目前密碼」填對密碼'); return; } if(!confirm('確定關閉 App 鎖嗎？')) return; try{ localStorage.removeItem(LOCK_KEY); }catch(e){} renderSettings(); flash('App 鎖已關閉'); }
 if(lockCfg()) showLock();
+try{ if(localStorage.getItem('casevora_afterwipe')){ localStorage.removeItem('casevora_afterwipe'); setTimeout(()=>{ go2('settings'); flash('已清除。有備份檔的話，請在這頁按「匯入」還原'); },400); } }catch(e){}
 
 /* ---------- 列印／存成 PDF ---------- */
 function printPage(title){ const h=document.createElement('div'); h.className='printhead'; h.innerHTML=`<b>記帳幫手・${esc(title||'報表')}</b><span>列印日期 ${fmtFull(today())}</span>`; const a=$('#app'); a.insertBefore(h,a.firstChild);
