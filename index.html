@@ -92,6 +92,8 @@ label.f{display:block;font-size:calc(13px*var(--fs));color:var(--muted);margin-b
 .acc .bal{font-weight:800;font-size:calc(18px*var(--fs));white-space:nowrap}
 .acc .ops{display:flex;gap:6px;width:100%;justify-content:flex-end}
 .acc .ops button{padding:4px 10px;font-size:calc(13px*var(--fs))}
+.more{position:relative;display:inline-block}.more>summary{list-style:none;cursor:pointer;padding:4px 12px;border:2px solid var(--line);border-radius:999px;font-size:calc(13px*var(--fs));background:var(--card);font-weight:700}.more>summary::-webkit-details-marker{display:none}.more[open]>summary{background:var(--brand-soft)}.more .moreb{position:absolute;right:0;top:calc(100% + 4px);z-index:6;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:6px;min-width:96px}
+.pagebar{display:flex;justify-content:flex-end;margin:0 0 10px}.pagebar button{padding:8px 16px}
 .total{text-align:center;padding:6px 0}
 .total .n{font-size:calc(clamp(22px,7vw,30px)*var(--fs));font-weight:800}
 .cmp{display:block;font-size:calc(12.5px*var(--fs));font-weight:700;margin-top:2px}
@@ -991,7 +993,7 @@ function answerAsk(kind){
 }
 
 /* ---------- 版面 ---------- */
-let page='home', back='home', mg={view:'mrep',day:today(),month:today().slice(0,7),year:today().slice(0,4),cat:''};
+let page='home', back='home', mg={view:'mrep',sub:'month',day:today(),month:today().slice(0,7),year:today().slice(0,4),cat:''};
 let cur=null, dirty=false;
 const PHEAD={home:['首頁','LEDGER DASHBOARD','今天花了多少、這個月還要繳什麼，一眼看清楚。'],bills:['繳費狀態','BILLS & PAYMENTS','每一筆該繳的錢：繳了沒、哪天到期、有沒有逾期。'],
   ot:['加班與請假','OVERTIME & LEAVE','每天記實際時數，程式依勞基法自動分段算加班費，月底跟薪資條對一對。'],cal:['行事曆','CALENDAR','這個月哪天要繳什麼、哪天有收入，一眼看清楚；也算好這個月能存多少。'],sim:['情境模擬','WHAT-IF','如果每月多存一點、提前還一筆、或買機車，未來 1 個月～10 年的存款會怎麼變？還能存 3 個方案一起比，也能看淨資產和還款壓力。'],payslip:['薪資','SALARY','月薪、勞健保、節金、績效都在這裡，也能貼薪資條。'],accounts:['帳戶','ACCOUNTS','每個帳戶現在有多少錢。'],debts:['負債','DEBTS & LOANS','貸款、分期和借貸：還剩多少、每月要繳多少。'],
@@ -1044,7 +1046,7 @@ function overviewCard(open){ const cur=today().slice(0,7), b=balances(), db=debt
   const dbRows=billRows(cur).filter(x=>x.x.kind==='debt');
   const debts=S.debts.filter(d=>(db[d.id]||0)>0), goals=S.goals.filter(g=>!g.done);
   const incH=inc.length?`<div class="ovh">💰 本月薪水・收入<a href="#" onclick="go('payslip');return false">薪資 →</a></div>`+inc.map(e=>{ const on=e.st==='got';
-    return `<div class="ovr"><button class="ovck ${on?'on':''}" onclick="ledToggle('${esc(e.k)}')" aria-label="${on?'改回未收到':'標示已收到'}">${on?'✓':''}</button><div class="cn"><b>${esc(e.name)}</b><div class="sb">${fmtMD(e.date)}・${on?'已收到':'預計'}${e.note?'・'+esc(e.note):''}</div></div><div class="am" style="color:var(--ok)">+${money(e.amt)}</div></div>`; }).join(''):'';
+    return `<div class="ovr"><div class="cn"><b>${esc(e.name)}</b><div class="sb">${fmtMD(e.date)}・${on?'已收到':'預計'}${e.note?'・'+esc(e.note):''}</div></div><div class="am" style="color:var(--ok)">+${money(e.amt)}</div>${on?`<button onclick="billUndo('${esc(e.k)}')">✓ 已收到</button>`:`<button class="dark" onclick="incomeDone('${esc(e.k)}',${+e.amt||0})">記好</button>`}</div>`; }).join(''):'';
   const dbH=debts.length?`<div class="ovh">💳 負債<a href="#" onclick="go('debts');return false">負債 →</a></div>`+debts.map(d=>{ const rem=db[d.id]||0, bill=dbRows.find(x=>x.x.debt===d.id), pct=d.orig>0?Math.max(0,Math.min(100,Math.round((1-rem/d.orig)*100))):0;
     const chip=bill?(bill.st==='done'?`<button onclick="billUndo('${esc(bill.k)}')">✓ 本月已繳</button>`:bill.st==='moved'?'<span class="pill moved">已延後</span>':`<button class="dark" onclick="billDone('${esc(bill.k)}')">本月 ${money(bill.x.amount)} 完成</button>`):(d.monthly?'<span class="small muted">每月還款沒有設繳款日</span>':'');
     return `<div class="ovr"><div class="cn"><b>${esc(d.name)}</b><div class="sb">還欠 ${money(rem)}${d.orig>0?`・已還 ${pct}%`:''}</div>${d.orig>0?`<div class="ovbar"><i style="width:${pct}%"></i></div>`:''}</div>${chip}</div>`; }).join(''):'';
@@ -1068,7 +1070,7 @@ function renderHome(){
     ${kpi('本月收入',bmS(t.i),`${pctChg(t.i,pt.i,true)}・點看明細`,'💰','var(--ok)','var(--ok-soft)',money(t.i),'',"kpiShow('in')")}
     ${kpi('本月支出',bmS(t.o),`${pctChg(t.o,pt.o,false)}・點看明細`,'💸','var(--bad)','var(--bad-soft)',money(t.o),'',"kpiShow('out')")}
     ${kpi('本月結餘',bmS(t.i-t.o),`儲蓄率 ${t.i>0?Math.round((t.i-t.o)/t.i*100)+'%':'—'}・${pctChg(t.i-t.o,pt.i-pt.o,true)}`,'🐷',t.i-t.o<0?'var(--bad)':'var(--brand)',t.i-t.o<0?'var(--bad-soft)':'var(--brand-soft)',bm(t.i-t.o))}
-    ${kpi('還沒繳',bmS(openSum),`${open.length} 筆・逾期 ${late.length} 筆・點看明細`,'🧾','#e0a100','#fff3d6',money(openSum),'',"kpiShow('open')")}
+    ${kpi('還沒繳（含以前月份）',bmS(openSum),`${open.length} 筆・逾期 ${late.length} 筆・點看明細`,'🧾','#e0a100','#fff3d6',money(openSum),'',"kpiShow('open')")}
     ${kpi('淨資產',bmS(nw.net),`總資產 ${bmS(nw.assets)}・總負債 ${bmS(nw.liab)}`,'📈','var(--info)','#efe9fb',bm(nw.net),'',"kpiShow('nw')")}
    </div>
    <div class="col">
@@ -1241,7 +1243,11 @@ function renderManage(){
       ${pie(list,{sel:mg.cat,click:c=>`mg.cat=mg.cat==='${c}'?'':'${c}';renderManage()`,name:c=>`${iconOf(c)} ${c}`})}${list.length?'<div class="small muted" style="margin-top:6px">點一塊或一列，看那個分類的明細</div>':''}
       ${mg.cat?`<div class="dayh"><span>${iconOf(mg.cat)} ${esc(mg.cat)} 明細</span></div>${sortRecs(rs.filter(r=>r.category===mg.cat)).map(recRow).join('')}`:''}`;
   }
-  $('#app').innerHTML=`<div class="card"><div class="row tabs" style="margin-bottom:12px">${vt('mrep','📊 月報表')}${vt('yrep','📈 年報表')}${vt('ana','🔍 消費分析')}${vt('day','每日')}${vt('month','每月')}${vt('cat','依分類看支出')}${vt('acct','依帳戶看支出')}${vt('find','🔍 搜尋')}</div><div class="row" style="margin-bottom:8px"><span class="spacer"></span><button onclick="selToggle()" class="${SEL.on?'on':''}" style="padding:5px 12px">☑ ${SEL.on?'結束多選':'多選刪除'}</button></div>${SEL.on?selBar([]):''}${body}</div>`;
+  const GRP=['day','month','cat','acct'], inGrp=GRP.includes(v); if(inGrp) mg.sub=v;
+  const gt=`<button class="${inGrp?'on':''}" onclick="mg.view=mg.sub||'month';renderManage()">📋 明細與分類</button>`;
+  const sub=inGrp?`<div class="row tabs" style="margin-bottom:12px;gap:6px"><span class="small muted">看法：</span>${[['day','每日'],['month','每月'],['cat','依分類看支出'],['acct','依帳戶看支出']].map(([k,n])=>`<button class="${v===k?'on':''}" style="padding:5px 12px" onclick="mg.view='${k}';renderManage()">${n}</button>`).join('')}</div>`:'';
+  const selB=(v==='yrep'||v==='ana')?'':`<div class="row" style="margin-bottom:8px"><span class="small muted">要一次刪掉好幾筆紀錄？</span><span class="spacer"></span><button onclick="selToggle()" class="${SEL.on?'on':''}" style="padding:5px 12px">☑ ${SEL.on?'結束多選':'多選刪除'}</button></div>`;
+  $('#app').innerHTML=`<div class="card"><div class="row tabs" style="margin-bottom:12px">${vt('mrep','📊 月報表')}${vt('yrep','📈 年報表')}${vt('ana','🔍 消費分析')}${gt}${vt('find','🔍 搜尋')}</div>${sub}${selB}${SEL.on?selBar([]):''}${body}</div>`;
   if(SEL.on){ const bar=$('#app .selbar'); if(bar) bar.outerHTML=selBar([...document.querySelectorAll('#app .rec')].map(e=>e.getAttribute('onclick').match(/'([^']+)'/)[1])); }
   if(v==='find'){ const q=$('#fq'); if(q&&!q.value) q.focus(); }
   if(v==='mrep'||v==='yrep') chartFitCheck();
@@ -1363,18 +1369,19 @@ function pickIcon(cb,allowReset){
 function renderAccounts(){
   page='accounts'; nav(); const b=balances(), total=S.accounts.reduce((s,a)=>s+b[a.id],0);
   const nw=netWorth(), li=(l)=>l.length?l.map(([k,v])=>`<div class="bs"><span>${esc(k)}</span><span>${money(v)}</span></div>`).join(''):'<div class="bs muted"><span>沒有</span><span></span></div>';
-  $('#app').innerHTML=`<div class="card"><h2>📊 資產負債表</h2>
+  $('#app').innerHTML=`${pageAdd('新增帳戶','naNew')}<div class="card"><h2>📊 資產負債表</h2>
      <div class="dayh"><span>資產</span></div>${li(nw.assetList)}<div class="bs sum"><span>總資產</span><span style="color:var(--ok)">${money(nw.assets)}</span></div>
      <div class="dayh"><span>負債</span></div>${li(nw.liabList)}<div class="bs sum"><span>總負債</span><span style="color:var(--bad)">${money(nw.liab)}</span></div>
      <div class="bs sum" style="font-size:calc(17px*var(--fs))"><span>淨資產</span><span style="color:${nw.net<0?'var(--bad)':'var(--ok)'}">${bm(nw.net)}</span></div>
      <div class="dayh" style="margin-top:14px"><span>每月淨資產變化（月底）</span></div>${nwChart(12)}
      <div class="muted small">「帳戶所有紀錄加總」的帳戶總額是 ${bm(Math.round(total*100)/100)}。信用卡等負數帳戶算在負債。在加入「建立日期」之前建立的貸款，過去月份會一律算進去，所以早期月份可能不準。</div></div>
    <div class="card"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">👛 我的帳戶</h2><span class="spacer"></span><button class="primary" onclick="balModal()">💰 一次填好全部餘額</button></div>
+    <div class="small muted" style="margin-bottom:6px">第一次使用：按右上「一次填好全部餘額」。以後對帳：用每個帳戶的「校正餘額」。「修改」是改名稱、圖示、起始金額。</div>
     ${S.accounts.map(a=>`<div class="acc"><div class="ic">${a.icon||'💳'}</div><div class="mid"><div style="font-weight:700">${esc(a.name)}</div><div class="small muted">${ACCT_TYPES[a.atype]||''}・起始 ${bm(Number(a.init)||0)}${a.dueDay?`・每月 ${a.dueDay} 號繳款`:''}</div></div>
       <div class="bal" style="color:${b[a.id]<0?'var(--bad)':'var(--ink)'}">${bm(b[a.id])}</div>
-      <div class="ops"><button onclick="acctHistory('${a.id}')">異動紀錄</button><button onclick="editAcct('${a.id}')">修改</button><button onclick="calibAcct('${a.id}')">校正餘額</button>${a.id==='cash'?'':`<button class="danger" onclick="delAcct('${a.id}')">刪除</button>`}</div></div>`).join('')}
+      <div class="ops"><button onclick="acctHistory('${a.id}')">異動紀錄</button><button onclick="editAcct('${a.id}')">修改</button><button onclick="calibAcct('${a.id}')">校正餘額</button>${a.id==='cash'?'':moreDel(`delAcct('${a.id}')`)}</div></div>`).join('')}
     <div class="muted small" style="margin-top:8px">餘額 = 起始餘額 ＋ 收入 － 支出 ± 轉帳 ± 校正。「現金」是預設帳戶，不能刪除。</div></div>
-   <div class="card"><h2>➕ 新增帳戶</h2>
+   <div class="card" id="naNew"><h2>➕ 新增帳戶</h2>
     <div class="grid"><div><label class="f">名稱（只寫暱稱）</label><input type="text" id="naName" maxlength="20" placeholder="例如：台新、中信信用卡"></div>
       <div><label class="f">類型</label><select id="naType">${typeOpts('bank')}</select></div>
       <div><label class="f">現在有多少錢（起始餘額；信用卡欠款填負數）</label><input type="number" id="naInit" inputmode="decimal" placeholder="例如：12000"></div></div>
@@ -1498,8 +1505,8 @@ function renderDebts(){
   const loanTotal=loans.reduce((s,d)=>s+Math.max(db[d.id],0),0), oweTotal=owe.reduce((s,d)=>s+db[d.id],0), lentTotal=lent.reduce((s,d)=>s-db[d.id],0);
   const cardTotal=cards.reduce((s,a)=>s+(b[a.id]<0?-b[a.id]:0),0);
   const pRow=(d,amt)=>`<div class="acc"><div class="ic">${amt>0?'📤':'📥'}</div><div class="mid"><div style="font-weight:700">${esc(d.name)}</div></div><div class="bal">${money(Math.abs(amt))}</div>
-    <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button><button class="danger" onclick="delDebt('${d.id}')">刪除</button></div></div>`;
-  $('#app').innerHTML=`${debtHealth()}<div class="card"><div class="stats">
+    <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button>${moreDel(`delDebt('${d.id}')`)}</div></div>`;
+  $('#app').innerHTML=`${pageAdd('新增貸款／分期','nlNew')}${debtHealth()}<div class="card"><div class="stats">
       <div class="stat out"><div class="n" title="${money(loanTotal+oweTotal+cardTotal)}">${bmS(loanTotal+oweTotal+cardTotal)}</div><div class="l">我總共欠</div></div>
       <div class="stat in"><div class="n" title="${money(lentTotal)}">${bmS(lentTotal)}</div><div class="l">別人欠我</div></div>
       <div class="stat"><div class="n" title="${money(cardTotal)}">${bmS(cardTotal)}</div><div class="l">信用卡欠款</div></div></div></div>
@@ -1510,9 +1517,9 @@ function renderDebts(){
         <div class="bal" style="color:${rem>0?'var(--bad)':'var(--ok)'}">${rem>0?'還欠 '+money(rem):'$0'}</div>
         <div style="width:100%"><div class="bar" style="grid-template-columns:1fr 52px;cursor:default;margin:2px 0"><div class="b"><i style="width:${pct}%;background:var(--ok)"></i></div><div class="v small">${pct}%</div></div></div>
         ${d.rate&&rem>0&&d.monthly?(()=>{ const a=amortInfo(d); return a?`<div class="small" style="width:100%;color:var(--brand-d)">年利率 ${d.rate}%・<b>剩餘本金約 ${money(Math.round(a.principal))}</b>（還欠的 ${money(rem)} 裡，約 ${money(Math.round(rem-a.principal))} 是之後的利息）</div>`:''; })():''}
-        <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button>${d.monthly&&rem>0?`<button onclick="amortShow('${d.id}')">📄 攤還表／提前還</button>`:''}<button onclick="editLoan('${d.id}')">修改</button><button class="danger" onclick="delDebt('${d.id}')">刪除</button></div></div>`; }).join('')
+        <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button>${d.monthly&&rem>0?`<button onclick="amortShow('${d.id}')">📄 攤還表／提前還</button>`:''}<button onclick="editLoan('${d.id}')">修改</button>${moreDel(`delDebt('${d.id}')`)}</div></div>`; }).join('')
       :'<div class="muted small">還沒有貸款或分期。在下面新增，之後打「車貸5000 台新」就會自動扣。</div>'}
-    <details style="margin-top:10px"><summary>➕ 新增貸款／分期／其他債務</summary><div class="grid" style="margin-top:8px">
+    <details id="nlNew" style="margin-top:10px"><summary>➕ 新增貸款／分期／其他債務</summary><div class="grid" style="margin-top:8px">
       <div><label class="f">種類</label><select id="nlSub">${subOpts('loan')}</select></div>
       <div><label class="f">名稱</label><input type="text" id="nlName" maxlength="20" placeholder="例如：車貸、手機分期"></div>
       <div><label class="f">原始借款總額（選填）</label><input type="number" id="nlOrig" inputmode="decimal" placeholder="例如：1500000" oninput="loanSync('#nl')"></div>
@@ -1601,7 +1608,7 @@ function goalRow(g,b){
     <div class="small muted">${g.mode==='acct'?(lost?'⚠️ 綁定的帳戶已刪除，請按「修改」重新選':`綁定帳戶：${esc(acctName(g.acct))}`):'自己標記'}${g.done?`・${fmtFull(g.doneAt||today())} 完成`:(left>0?`・還差 ${money(left)}`:'・🎉 已達成！')}${plan}</div></div>
     <div class="bal">${money(saved)} <span class="small muted">/ ${money(tg)}</span></div>
     <div style="width:100%"><div class="bar" style="grid-template-columns:1fr 52px;cursor:default;margin:2px 0"><div class="b"><i style="width:${pct}%;background:${pct>=100?'var(--ok)':'var(--brand)'}"></i></div><div class="v small">${pct}%</div></div></div>
-    <div class="ops">${g.mode==='manual'?`<button onclick="goalDetail('${g.id}')">明細</button>`:''}${g.done?`<button onclick="goalDone('${g.id}',false)">移回進行中</button>`:`<button onclick="editGoal('${g.id}')">修改</button><button onclick="goalDone('${g.id}',true)">完成</button>`}<button class="danger" onclick="delGoal('${g.id}')">刪除</button></div></div>`;
+    <div class="ops">${g.mode==='manual'?`<button onclick="goalDetail('${g.id}')">明細</button>`:''}${g.done?`<button onclick="goalDone('${g.id}',false)">移回進行中</button>`:`<button onclick="editGoal('${g.id}')">修改</button><button onclick="goalDone('${g.id}',true)">完成</button>`}${moreDel(`delGoal('${g.id}')`)}</div></div>`;
 }
 function goalFormHTML(pre,g){ g=g||{};
   return `<div class="grid"><div><label class="f">名稱</label><input type="text" id="${pre}Name" maxlength="20" value="${esc(g.name||'')}" placeholder="例如：旅遊基金"></div>
@@ -1624,9 +1631,9 @@ function readGoalForm(pre,selfId){
 function renderSavings(){
   page='savings'; nav(); const b=balances(), act=S.goals.filter(g=>!g.done), dn=S.goals.filter(g=>g.done);
   const total=act.reduce((s,g)=>s+goalSaved(g,b),0);
-  $('#app').innerHTML=`<div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
+  $('#app').innerHTML=`${pageAdd('新增目標','ngNew')}<div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
    <div class="card"><h2>🎯 儲蓄目標</h2>${act.length?act.map(g=>goalRow(g,b)).join(''):'<div class="muted small">還沒有目標。在下面新增一個吧 ✦</div>'}
-    <details style="margin-top:10px"><summary>➕ 新增目標</summary><div style="margin-top:8px">${goalFormHTML('ng')}</div><button class="primary" style="margin-top:10px" onclick="addGoal()">新增</button></details>
+    <details id="ngNew" style="margin-top:10px"><summary>➕ 新增目標</summary><div style="margin-top:8px">${goalFormHTML('ng')}</div><button class="primary" style="margin-top:10px" onclick="addGoal()">新增</button></details>
     <div class="muted small" style="margin-top:8px">「自己標記」：在首頁打「旅遊基金存5000」或「旅遊基金存到台新5000」，進度會增加，但<b>帳戶餘額不變、不算支出</b>。花錢照平常記帳就好，不會扣目標。<br>「綁定帳戶」：用轉帳存錢，例如「台新轉儲蓄專戶5000」。</div></div>
    ${dn.length?`<div class="card"><details><summary>✅ 已完成（${dn.length}）</summary>${dn.map(g=>goalRow(g,b)).join('')}</details></div>`:''}`;
 }
@@ -1682,6 +1689,9 @@ function recurDue(){
     if(d<=t&&!S.recurDone[x.id+'|'+ym]) out.push({x,ym,date:d}); ym=ymAdd(ym,1); } });
   return out.sort((a,b)=>a.date.localeCompare(b.date));
 }
+function moreDel(fn){ return `<details class="more"><summary aria-label="更多">⋯</summary><div class="moreb"><button class="danger" onclick="${fn}">刪除</button></div></details>`; }
+function pageAdd(label,id){ return `<div class="pagebar"><button class="primary" onclick="jumpNew('${id}')">＋ ${label}</button></div>`; }
+function jumpNew(id){ const e=document.getElementById(id); if(!e) return; if(e.tagName==='DETAILS') e.open=true; e.scrollIntoView({behavior:'smooth',block:'start'}); const i=e.querySelector('input,select'); if(i) setTimeout(()=>{ try{ i.focus({preventScroll:true}); }catch(_){} },350); }
 function recurCard(){
   const due=recurDue(); if(!due.length) return '';
   return `<div class="card" style="border-color:#8a6bd1;background:#f6f2ff"><div class="row" style="margin-bottom:6px"><h2 style="margin:0">💰 收入到期（${due.length} 筆）</h2><span class="spacer"></span><button class="primary" onclick="recurDoAll()">全部記好</button></div>
@@ -1729,7 +1739,7 @@ function renderRecur(){ page='recur'; nav(); const cur=today().slice(0,7), act=x
   const sec=[['income','💰 收入'],['deduct','✂️ 從薪水扣'],['expense','💸 支出'],['debt','🏦 還負債']].filter(([k])=>RF==='all'||RF===k);
   const body=sec.map(([k,t])=>{ const L=S.recurring.filter(x=>x.kind===k&&act(x)).sort(recurSort); return L.length?`<div class="ovh" style="margin-top:12px">${t}（${L.length}）</div>${L.map(x=>recurRowHTML(x,isPayItem(x))).join('')}`:''; }).join('');
   const ended=S.recurring.filter(x=>!act(x)&&(RF==='all'||RF===x.kind)).sort((a,b)=>b.end.localeCompare(a.end));
-  $('#app').innerHTML=`<div class="sheetsum"><div><span>每月固定收入</span><b style="color:var(--ok)">${money(Math.round(sum('income')))}</b><small>每幾個月一次的已攤成每月</small></div><div><span>每月固定支出</span><b>${money(Math.round(sum('expense')))}</b><small>房租、水電…</small></div><div><span>每月還款</span><b style="color:#5a45c2">${money(Math.round(sum('debt')))}</b><small>連到「負債」頁</small></div><div><span>從薪水扣</span><b style="color:#8a6200">${money(Math.round(sum('deduct')))}</b><small>勞健保、職福金</small></div></div>
+  $('#app').innerHTML=`${pageAdd('新增固定收支','recNew')}<div class="sheetsum"><div><span>每月固定收入</span><b style="color:var(--ok)">${money(Math.round(sum('income')))}</b><small>每幾個月一次的已攤成每月</small></div><div><span>每月固定支出</span><b>${money(Math.round(sum('expense')))}</b><small>房租、水電…</small></div><div><span>每月還款</span><b style="color:#5a45c2">${money(Math.round(sum('debt')))}</b><small>連到「負債」頁</small></div><div><span>從薪水扣</span><b style="color:#8a6200">${money(Math.round(sum('deduct')))}</b><small>勞健保、職福金</small></div></div>
    <div class="card" style="margin-top:12px"><div class="chips">${[['all','全部'],['income','收入'],['deduct','從薪水扣'],['expense','支出'],['debt','還負債']].map(([k,n])=>`<button class="${RF===k?'on':''}" onclick="RF='${k}';renderRecur()">${n}（${cnt(k)}）</button>`).join('')}</div>
      ${body||'<div class="empty">這一類還沒有固定收支 ✦ 可以用下面「新增」加一筆</div>'}
      ${ended.length?`<details class="fold" style="margin-top:12px"><summary><b>已結束（${ended.length}）</b><span class="small muted">　到期不會再提醒</span></summary><div style="margin-top:6px">${ended.map(x=>recurRowHTML(x,false)).join('')}</div></details>`:''}
@@ -1927,8 +1937,8 @@ function payPerfAdd(){ let name=$('#pfName').value.trim().slice(0,17), amt=parse
   const o=JSON.stringify(S); S.recurring.push({id:newId(),name,kind:'income',amount:amt,day,start:from,end:ev===0?from:'',acct:$('#pfAcct').value,debt:'',every:ev===0?1:ev}); if(!persist()){ S=JSON.parse(o); return; } renderPayslip(); flash(`已新增「${name}」✦`); }
 function baseCardHTML(){ return `<div class="card"><h2>💼 月薪紀錄</h2><div class="small muted" style="margin-bottom:6px">時薪＝月薪 ÷ 30 ÷ 8，加班費用它算。調薪時新增一筆，那天之後的加班會用新的月薪算。</div>
      ${S.ot.bases.length?S.ot.bases.map((b,i)=>`<div class="acc compact"><div class="mid"><b>${fmtFull(b.from)} 起</b><div class="small muted">時薪 ${money(Math.round(b.amt/240*100)/100)}</div></div><div class="bal">${money(b.amt)}</div><div class="ops"><button onclick="otEditBase(${i})">修改</button><button class="danger" onclick="otDelBase(${i})">刪除</button></div></div>`).join(''):'<div class="small muted">還沒有月薪紀錄</div>'}
-     <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="f">從哪天開始</label><input type="date" id="obFrom"></div><div><label class="f">月薪</label><input type="number" id="obAmt" inputmode="numeric" placeholder="例：32000"></div></div>
-     <button style="margin-top:8px" onclick="otAddBase()">新增月薪</button></div>`; }
+     <details style="margin-top:8px" ${S.ot.bases.length?'':'open'}><summary class="small"><b>新增月薪紀錄（調薪時新增一筆）</b></summary><div class="grid" style="grid-template-columns:1fr 1fr;margin-top:8px"><div><label class="f">從哪天開始</label><input type="date" id="obFrom"></div><div><label class="f">月薪</label><input type="number" id="obAmt" inputmode="numeric" placeholder="例：32000"></div></div>
+     <button style="margin-top:8px" onclick="otAddBase()">新增月薪</button></details></div>`; }
 
 /* ---------- 薪資條 ---------- */
 let PS_SEL=today().slice(0,7), PS_Y=today().slice(0,4);
@@ -2080,7 +2090,7 @@ function bonusCard(M){ const c=bonusCalc(M), set=S.ot.allow.length>0;
       <div class="bs"><span>依請假扣</span><b style="color:var(--bad)">${c.on?(c.cut?'-'+money(c.cut):'$0'):'這期不扣'}</b></div>
       <div class="bs sum"><span>預估實拿</span><b>${money(c.net)}</b></div>
       ${c.on?'':`<div class="small muted">${S.ot.bonusFrom?`${ymLabel(S.ot.bonusFrom)}發的那期開始才依請假扣。`:'目前設定：請假<b>不扣</b>加給。'}</div>`}`:'<div class="small muted">還沒設定加給，在下面新增就會自動算。</div>'}
-    <details style="margin-top:8px" ${set?'':'open'}><summary class="small"><b>設定加給（金額改了就新增一筆）</b></summary>
+    <details style="margin-top:8px"><summary class="small"><b>設定加給（金額改了就新增一筆）</b></summary>
       ${S.ot.allow.slice().sort((x,y)=>x.name.localeCompare(y.name)||x.from.localeCompare(y.from)).map(a=>`<div class="bs small"><span>${esc(a.name)}・${a.per==='p'?'每 4 個月':'每月'} ${money(a.amt)}</span><span>${ymLabel(a.from)}起 <a href="#" onclick="allowDel('${a.id}');return false" style="color:var(--bad)" aria-label="刪除">✕</a></span></div>`).join('')}
       <datalist id="alNames"><option value="畢業證書"><option value="HACCP證書"><option value="節金"></datalist>
       <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:6px"><div><label class="f">名稱</label><input type="text" id="alName" list="alNames" maxlength="20" placeholder="例：節金"></div>
@@ -2131,11 +2141,11 @@ const GUIDES={
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
    `<ul><li><b>大字</b>：身上、銀行、電子支付全部加起來；有信用卡欠款會另外寫。</li><li><b>本月現金流</b>：這個月進來多少（薪水、加班費）、出去多少（花費、還款），淨多少。</li><li>點「看每個帳戶」看每一個帳戶；跟實際不一樣就按「填／校正」。</li></ul>`),
   gStep(6,'看懂上面四張卡',gR(`${gK('本月收入','$52,000','var(--ok)')}${gK('本月支出','$18,300','var(--bad)')}`)+gR(`${gK('還沒繳','$5,838','#e0a100')}${gK('淨資產','$12萬','var(--info)')}`),
-   `<ul><li><b>本月收入／支出</b>：這個月進來、花掉多少。</li><li><b>還沒繳</b>：到期還沒按「完成」的錢。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
+   `<ul><li><b>本月收入／支出</b>：這個月進來、花掉多少。</li><li><b>還沒繳（含以前月份）</b>：所有到期還沒按「完成」的錢，包含以前月份漏掉的；只看這個月請看「📌 本月總覽」的「本月要繳」。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
   gStep(7,'到期的錢：完成或延後',gC(gR(`<b style="flex:1">零卡</b>${gTag('逾期','late')}${gB('完成',{dk:1,hl:1,n:1})}${gB('延後',{rd:1,n:2})}`)),
    `<p>繳好了按「完成」${gN(1)}；這個月繳不出來按「延後」${gN(2)}，會挪到下個月。全部的到「🧾 繳費狀態」或「📅 行事曆」看。</p>`),
   gStep(8,'薪水、節金到了按「記好」',gC(gR(`<b style="flex:1">薪水</b>${gIn('48,237')}${gB('記好',{pr:1,hl:1,n:1})}`)+`<div class="gx-s" style="color:var(--brand-d);font-weight:700">已預扣 11月請假 $1,663</div>`,'💰 收入到期'),
-   `<p>發薪日會出現提醒，<b>金額已經扣好上個月請假</b>（節金照加班頁的預估）。跟薪資條一樣就按「記好」${gN(1)}，不一樣先改數字。</p>`),
+   `<p>發薪日會出現提醒，<b>金額已經扣好上個月請假</b>（節金照加班頁的預估）。跟薪資條一樣就按「記好」${gN(1)}，不一樣先改數字。「📌 本月總覽」裡的薪水也是按「記好」，會跳出視窗讓你確認金額和日期，已收到的改成「✓ 已收到」，按一下可以改回。</p>`),
   gStep(9,'備份、匯入、換手機（在「🗂️ 資料」頁）',gR(`${gB('⬇️ 下載備份',{pr:1,hl:1,n:1})}`)+gR(`${gB('📥 匯入（Excel 或備份檔）',{n:2})}`),
    `<p>備份和匯入都搬到左邊選單的「🗂️ 資料」頁；首頁只會在你超過 14 天沒備份時，跳出紅色提醒和「下載備份」鈕。</p><ul><li><b>下載備份</b>${gN(1)}：帳、設定、薪資條圖片存成一個檔，放雲端或寄給自己。超過 14 天沒備份會紅字提醒。</li><li><b>📥 匯入</b>${gN(2)}：可以選 Excel（照範本）或備份檔（.json）。</li><li><b>換手機</b>：電腦下載備份 → LINE「傳給自己」到手機並下載 → 手機打開網站，到「🗂️ 資料」頁按「📥 匯入」選那個檔。</li></ul><p class="small muted">電腦和手機的資料不會自動同步，建議固定在一台記帳。</p>`),
   gStep(10,'📌 本月總覽：一眼看完這個月',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:#e6f6ec"><td><span class="gx-n" style="background:var(--ok)">✓</span></td><td>11/10</td><td><b>薪水</b></td><td style="text-align:right">+$49,900</td></tr><tr style="background:#fdeceb"><td><span class="gx-n">1</span></td><td>11/1</td><td><b>零卡</b></td><td style="text-align:right">-$2,875</td></tr></table>`),
@@ -2193,8 +2203,8 @@ const GUIDES={
   gStep(6,'節金＋加給預估',gC(gR(`<span>畢業證書</span><b style="margin-left:auto">$8,000</b>`)+gR(`<span>節金</span><b style="margin-left:auto">$9,000</b>`)+gR(`<span>預估實拿</span><b style="margin-left:auto">$25,000</b>`),'🎁 節金＋加給預估'),
    `<p>每 4 個月一期（5/20、9/20、1/20 發）。到「💰 薪資」頁的「🎁 節金＋加給預估」，在「設定加給」填每一項的金額和從哪個月起；<b>金額中途改了就再新增一筆</b>，會按月份比例算。</p><p>設定好加給後，系統會自動在「💰 薪資」頁的「🏆 績效、獎金」新增一筆收入「<b>節金＋證書加給</b>」（每 4 個月、20 號），月結表、行事曆才會看到；要改名字或帳戶，到那裡「修改」。Excel 匯入「加給」頁籤也一樣。</p><p>請假要不要扣加給，由你選：選「<b>不扣</b>」，請假只記錄、不影響加給；選「<b>依請假比例扣</b>」並設定從哪一次發放開始，那期起會照請假時數扣（生理假算一半，公傷假不扣）。</p>`)]},
  accounts:{t:'帳戶使用說明',steps:()=>[
-  gStep(1,'先填每個帳戶現在有多少錢',gC(gR(`<span>🏦</span><b style="flex:1">薪轉帳戶</b><b>$12,000</b>`)+gR(`${gB('修改',{hl:1,n:1})}${gB('校正餘額')}${gB('異動紀錄')}`),'👛 我的帳戶'),
-   `<p>最快：按「💰 一次填好全部餘額」（首頁「👛 我的錢」的「填／校正」也一樣），每個帳戶填<b>現在實際有多少錢</b>。也可以按個別帳戶的「修改」${gN(1)}。之後記帳就會自動加減。</p><p>從銀行領錢放身上，打「薪資帳戶領1000」，算轉帳、不算花掉。</p><p class="small muted">名稱只寫暱稱（例：台新），不要寫帳號、卡號。</p>`),
+  gStep(1,'先填每個帳戶現在有多少錢',gC(gR(`<span>🏦</span><b style="flex:1">薪轉帳戶</b><b>$12,000</b>`)+gR(`${gB('異動紀錄')}${gB('修改',{hl:1,n:1})}${gB('校正餘額',{n:2})}${gB('⋯')}`),'👛 我的帳戶'),
+   `<p>最快：按「💰 一次填好全部餘額」（首頁「👛 我的錢」的「填／校正」也一樣），每個帳戶填<b>現在實際有多少錢</b>。也可以按個別帳戶的「修改」${gN(1)}（改名稱、圖示、起始金額）。日常對帳用「校正餘額」${gN(2)}。「刪除」收在每列最右邊的「⋯」裡，要新增帳戶按右上角「＋ 新增帳戶」。之後記帳就會自動加減。</p><p>從銀行領錢放身上，打「薪資帳戶領1000」，算轉帳、不算花掉。</p><p class="small muted">名稱只寫暱稱（例：台新），不要寫帳號、卡號。</p>`),
   gStep(2,'新增帳戶',gC(gR(`${gIn('名稱：台新')}${gIn('類型：銀行 ▾')}`)+gR(`${gIn('起始餘額 5000')}${gB('新增',{pr:1,hl:1,n:1})}`)),
    `<p>在「新增帳戶」填名稱、類型、起始餘額，按「新增」${gN(1)}。</p><p><b>信用卡</b>：起始餘額填負數（欠 8000 就填 -8000），再按「修改」填每月繳款日。</p>`),
   gStep(3,'身上的錢跟月結表對不上：校正餘額',gC(gR(`<span>💵</span><b style="flex:1">現金</b><span class="gx-s">算出來 $3,500</span>`)+gR(`${gIn('實際 3200',1)}${gB('校正餘額',{pr:1,n:1})}`)),
@@ -2209,8 +2219,8 @@ const GUIDES={
    `<p>每筆貸款、分期會顯示：還欠多少、每月繳多少、還剩幾期、下次繳款日。綠色長條是已還的比例。</p><p><b>原始金額、已還怎麼算？</b>新增或修改時填「<b>原始借款總額</b>」和「<b>已經還了多少</b>（用本程式之前還的）」，下面的「還欠多少」會自動＝總額 − 已還；之後每一筆還款再往下扣。卡片上的「已還」＝總額 − 現在還欠。如果卡片出現紅字「原始金額比還欠少」，就是總額和已還填反或少打了。</p><p><b>每月還款會自動進月結表</b>：新增或修改貸款時，填了「每月還多少」和「每月幾號繳」，月結表、首頁「本月總覽」、繳費狀態就會自動多一筆「○○還款」，不用再到設定另外加。如果你原本已經自己加過同名的固定支出，就不會重複新增。</p>`),
   gStep(2,'還款怎麼記',gR(`${gB('🧾 繳費狀態')}<span>→</span>${gB('完成',{dk:1,hl:1,n:1})}`)+gC(gR(`${gIn('還元大9769',1)}${gB('記',{pr:1,n:2})}`)),
    `<p>設了每月固定還款的，到「繳費狀態」按「完成」${gN(1)}就好。</p><p>臨時多還，在首頁打「還元大9769」${gN(2)}。還款<b>算支出</b>，負債會自動減少。</p>`),
-  gStep(3,'新增、修改、看明細',gR(`${gB('明細',{n:1})}${gB('修改',{n:2})}${gB('刪除',{rd:1})}`)+gR(gB('➕ 新增貸款／分期',{hl:1,n:3})),
-   `<p>「明細」${gN(1)}看每一次還款；「修改」${gN(2)}改金額、繳款日、到期日；「➕ 新增」${gN(3)}加新的貸款或分期。</p>`),
+  gStep(3,'新增、修改、看明細',gR(`${gB('明細',{n:1})}${gB('修改',{n:2})}${gB('⋯',{n:4})}`)+gR(gB('＋ 新增貸款／分期',{pr:1,hl:1,n:3})),
+   `<p>「明細」${gN(1)}看每一次還款；「修改」${gN(2)}改金額、繳款日、到期日；右上角「＋ 新增貸款／分期」${gN(3)}加新的貸款或分期。<b>刪除</b>收在每一列最右邊的「⋯」${gN(4)}裡，避免按錯。</p>`),
   gStep(4,'跟朋友借還',gC(gR(`<span>📤</span><span style="flex:1">欠俊佑</span><b>$400,000</b>`),'👥 跟朋友借還')+gC(gR(`${gIn('還俊佑5000',1)}${gB('記',{pr:1})}`)),
    `<p>不用先建立，直接在首頁打：「跟小明借錢1500」「還小明1000」「小明還800」。</p><p>跟朋友借還<b>不算收入或支出</b>，只會改帳戶餘額和這裡的金額。</p>`),
   gStep(6,'📄 攤還表、提前還款試算',gR(gB('📄 攤還表／提前還',{pr:1,n:1}))+gC(gR(`<span style="flex:1">剩餘本金</span><b>$540,186</b>`)+gR(`<span style="flex:1">年利率</span><b>6.55%</b>`)),
@@ -2223,14 +2233,14 @@ const GUIDES={
   gStep(2,'四種類型',gC(gR(`<span class="gx-chip">💰 收入</span><span class="gx-chip">✂️ 從薪水扣</span><span class="gx-chip">💸 支出</span><span class="gx-chip">🏦 還負債</span>`)),
    `<ul><li><b>收入</b>：薪水、節金。到日期會在首頁提醒你按「記好」。</li><li><b>從薪水扣</b>：勞保、健保、職福金。公司直接扣，不算支出，月結表的薪水會顯示扣完的實領。</li><li><b>支出</b>：房租、水電、保險。出現在繳費狀態，按「完成」才記帳。</li><li><b>還負債</b>：每月還款，連到「負債」頁的某一筆，還清就自動停止。</li></ul>`),
   gStep(3,'新增一筆',gC(gR(`${gIn('項目：房租')}${gIn('金額 8000')}`)+gR(`${gIn('每月 10 號')}${gB('新增',{pr:1,hl:1,n:1})}`),'➕ 新增固定收支'),
-   `<p>展開「➕ 新增固定收支」，填項目、類型、金額、幾號、多久一次（每月、每 2 個月、每年…），按「新增」${gN(1)}。</p><p>選「還負債」時，可以連到已有的負債，或直接「＋ 新增一筆負債」。</p>`),
+   `<p>按右上角「＋ 新增固定收支」，填項目、類型、金額、幾號、多久一次（每月、每 2 個月、每年…），按「新增」${gN(1)}。</p><p>選「還負債」時，可以連到已有的負債，或直接「＋ 新增一筆負債」。</p>`),
   gStep(4,'金額調整、已結束',gR(`${gB('修改',{hl:1,n:1})}`),
    `<p>金額調漲時，按「修改」${gN(1)}，在「新金額從哪個月開始算」填月份，<b>之前的月份會保留舊金額</b>。</p><p>設了結束月份、或還款期滿的項目，會收在下面的「已結束」，不會再提醒。</p><p>薪水、勞健保、節金也可以到「💰 薪資」頁改，改的是同一份資料。</p>`),
   gStep(5,'用 Excel 一次匯入',gR(`${gB('📥 Excel 匯入（在資料）',{n:1})}`),
    `<p>項目很多的時候，到「資料」的「📥 匯入 Excel」${gN(1)}，下載範本、填好「固定收支」工作表再匯入，會先給你預覽。</p>`)]},
  savings:{t:'儲蓄使用說明',steps:()=>[
   gStep(1,'新增目標',gC(gR(`${gIn('名稱：旅遊基金')}${gIn('目標 30000')}`)+gR(`${gIn('期限 2027/6/30')}${gB('新增',{pr:1,hl:1,n:1})}`),'➕ 新增目標'),
-   `<p>按「➕ 新增目標」填名稱、目標金額、期限（可不填），按「新增」${gN(1)}。名稱可以有數字，例如「存滿13000」。</p>`),
+   `<p>按右上角「＋ 新增目標」填名稱、目標金額、期限（可不填），按「新增」${gN(1)}。刪除收在每個目標右邊的「⋯」裡。名稱可以有數字，例如「存滿13000」。</p>`),
   gStep(2,'自己標記：存了就打一句',gC(gR(`${gIn('旅遊基金存5000',1)}${gB('記',{pr:1,n:1})}`)),
    `<p>在首頁打「旅遊基金存5000」${gN(1)}，進度就會增加。</p><p>這種方式<b>帳戶餘額不變、不算支出</b>，只是幫你記「這些錢是要存的」。</p>`),
   gStep(3,'綁定帳戶：有專門的存錢帳戶',gC(gR(`${gIn('台新轉儲蓄專戶5000',1)}${gB('記',{pr:1,n:1})}`)),
@@ -2255,8 +2265,8 @@ const GUIDES={
     <li>月份過完，就會出現<b>預測 vs 實際</b>的收入、支出、月底存款。<span style="color:var(--ok)">綠色＝比預測好</span>，<span style="color:var(--bad)">紅色＝比預測差</span>，最上面一句話告訴你多存還是少存多少。</li>
     <li>實際只算<b>真的有記帳、按了已繳／已收到</b>的。有漏按的會提醒你，記得去月結表點兩下標示。</li></ul>`)]},
  manage:{t:'帳務管理使用說明',steps:()=>[
-  gStep(1,'選要看什麼',gR(`${gB('📊 月報表',{pr:1,n:1})}${gB('📈 年報表')}${gB('每日')}${gB('每月')}`)+gR(`${gB('依分類看支出')}${gB('依帳戶看支出')}${gB('🔍 搜尋',{n:2})}`),
-   `<p>上面一排${gN(1)}切換：月報表、年報表、每日、每月、依分類、依帳戶。要找某一筆用「🔍 搜尋」${gN(2)}。</p>`),
+  gStep(1,'選要看什麼',gR(`${gB('📊 月報表',{pr:1,n:1})}${gB('📈 年報表')}${gB('🔍 消費分析')}${gB('📋 明細與分類',{n:3})}${gB('🔍 搜尋',{n:2})}`),
+   `<p>上面一排${gN(1)}切換：月報表、年報表、消費分析、明細與分類、搜尋。「📋 明細與分類」${gN(3)}底下再選<b>每日、每月、依分類看支出、依帳戶看支出</b>。要找某一筆用「🔍 搜尋」${gN(2)}。要一次刪掉好幾筆，按右邊的「☑ 多選刪除」。</p>`),
   gStep(2,'月報表',gR(`${gK('當月收入','$52,000','var(--ok)')}${gK('當月支出','$18,300','var(--bad)')}`)+gC(`<div class="gx-s">📉 每日支出趨勢</div><div class="prog" style="margin:0"><i style="width:60%;background:var(--accent)"></i></div>`),
    `<p>選年、月，看這個月收入、支出、結餘，跟上個月比多少；下面有每天花多少、花在哪些分類。</p><p class="small muted">轉帳、存進儲蓄、跟朋友借還不算收支；還貸款算支出。</p>`),
   gStep(3,'年報表',gC(gR(`<span style="flex:1">1月</span><span class="gx-s">收 $52,000・支 $40,100</span>`)+gR(`<span style="flex:1">2月</span><span class="gx-s">收 $52,000・支 $38,900</span>`)),
@@ -2481,7 +2491,7 @@ function evOpen(M,i){ const e=monthEvents(M)[i]; if(!e) return; const m=document
 function monthTiles(M){ const ev=monthEvents(M).filter(e=>e.type!=='goal'), ok=e=>e.st==='done'||e.st==='got', isIn=e=>e.type==='income';
   const sum=f=>ev.filter(f).reduce((a,e)=>a+e.amt,0), inD=sum(e=>isIn(e)&&ok(e)), outD=sum(e=>!isIn(e)&&ok(e));
   const PL=monthPlan(M), liv=PL.liv||0, spent=livingSpent(M)||0, net=PL.save;
-  return `<div class="sheetsum"><div><span>收入</span><b style="color:var(--ok)">${money(inD)} / ${money(PL.inc)}</b><small>已收 / 預計</small></div><div><span>要繳</span><b>${money(outD)} / ${money(PL.out)}</b><small>已繳 / 預計</small></div><div><span>生活費</span><b>${money(spent)} / ${money(liv)}</b><small>已花 / 預算</small></div><div><span>預計結餘</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${bm(net)}</b><small>跟月結表一樣</small></div></div>`; }
+  return `<div class="sheetsum"><div><span>收入</span><b style="color:var(--ok)">${money(inD)} / ${money(PL.inc)}</b><small>已收 / 預計</small></div><div><span>本月要繳</span><b>${money(outD)} / ${money(PL.out)}</b><small>已繳 / 預計</small></div><div><span>生活費</span><b>${money(spent)} / ${money(liv)}</b><small>已花 / 預算</small></div><div><span>預計結餘</span><b style="color:${net<0?'var(--bad)':'var(--ok)'}">${bm(net)}</b><small>跟月結表一樣</small></div></div>`; }
 function statusBar(ym){ const rows=billRows(ym), c=k=>rows.filter(b=>b.st===k).length, late=c('late'), moved=c('moved'), done=c('done'), wait=c('wait')+c('today'), tot=done+moved+wait+late;
   const seg=[['done','已繳',done,'var(--ok)','done'],['moved','已延後',moved,'#e0a100','moved'],['wait','待繳',wait,'#9aa3b8','open'],['late','逾期',late,'var(--bad)','late']];
   return `<div class="ovh" style="flex-wrap:wrap">📊 本月繳費進度<span class="small muted" style="font-weight:400;flex-basis:100%">已繳 ${done} / 共 ${done+wait+late} 筆${moved?`・另有 ${moved} 筆延後`:''}</span></div>
@@ -2949,14 +2959,9 @@ function renderSim(){ page='sim'; nav(); snapAuto(); SIMMEMO={}; const c=simCfg(
    ${ext.length?`<div class="card"><h2>⚖️ 方案比較</h2><div class="lwrap"><table class="ledger"><tr><th class="lh">方案</th>${pts.map(k=>`<th>${simLenLabel(k)}後</th>`).join('')}<th>最低點</th>${nw?'':'<th>會不會變負的</th>'}<th>最高還款壓力</th></tr>
      ${cmpRows.map(e=>{ const t=simStat(e.vals,r.months); return `<tr><td class="lh"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${e.color};margin-right:6px"></i>${esc(e.name)}</td>${pts.map(k=>`<td class="${e.vals[k-1]<0?'neg':''}">${bmS(Math.round(e.vals[k-1]))}</td>`).join('')}<td class="${t.lowV<0?'neg':''}">${bmS(Math.round(t.lowV))}<br><small class="muted">${t.lowM.slice(0,4)-1911}.${+t.lowM.slice(5)}</small></td>${nw?'':`<td>${t.negM?`<b style="color:var(--bad)">${t.negM.slice(0,4)-1911}.${+t.negM.slice(5)} 起</b>`:'<span style="color:var(--ok)">✓ 不會</span>'}</td>`}${(()=>{ const q=prStat(e.pr,r.months), L=prLevel(q.mx); return `<td style="color:${L.c};font-weight:700">${prPct(q.mx)}<br><small class="muted" style="font-weight:400">${q.mM?`${q.mM.slice(0,4)-1911}.${+q.mM.slice(5)}`:''}</small></td>`; })()}</tr>`; }).join('')}</table></div>
      <div class="small muted" style="margin-top:6px">數字是那個月底預計的${nw?'淨資產':'存款'}。哪個方案最低點最高、又不會變負的、還款壓力又不高，通常比較穩。</div></div>`:''}
-   ${snapCard()}
    <div class="card"><details><summary><b>逐月明細</b>（點這裡展開）</summary><div class="lwrap" style="margin-top:8px"><table class="ledger"><tr><th class="lh">月份</th><th>照目前</th><th>目前設定</th>${ext.map(e=>`<th>${esc(e.name)}</th>`).join('')}</tr>${r.months.map((M,i)=>`<tr><td class="lh">${ymLabel(M)}</td><td class="${r.base[i]<0?'neg':''}">${bm(Math.round(r.base[i]))}</td><td class="${r.sc[i]<0?'neg':'pos'}"><b>${bm(Math.round(r.sc[i]))}</b></td>${ext.map(e=>`<td class="${e.vals[i]<0?'neg':''}">${bm(Math.round(e.vals[i]))}</td>`).join('')}</tr>`).join('')}</table></div></details></div>
+   ${snapCard()}
   </div><div class="col">
-   <div class="card"><h2>📁 我的方案（最多 3 個）</h2>
-     ${saved.length?saved.map((x,j)=>{ const nt=simSeries(Math.min(SIMN,12),simCfg(x.cfg)).notes; return `<div class="card" style="padding:10px 12px;margin:0 0 8px;border-left:5px solid ${SIM_COL[j%3]}"><div class="row"><b>${esc(x.name)}</b><span class="spacer"></span><label class="small"><input type="checkbox" ${x.on?'checked':''} onchange="simSavedOn('${x.id}',this.checked)"> 畫在圖上比較</label></div>
-       <div class="small muted" style="margin:4px 0">${nt.length?nt.map(t=>t.replace(/<[^>]+>/g,'')).join('；'):'（沒有設定，跟照目前計畫一樣）'}</div>
-       <div class="row" style="gap:6px"><button onclick="simSavedLoad('${x.id}')">✏️ 拿來修改</button><button onclick="simSavedUpdate('${x.id}')">💾 用目前設定覆蓋</button><span class="spacer"></span><button class="danger" onclick="simSavedDel('${x.id}')">刪除</button></div></div>`; }).join(''):'<div class="small muted" style="margin-bottom:8px">還沒有存方案。先在下面設定好情境，再按「存成方案」。例如：A 照常、B 先還元大、C 延後買機車。</div>'}
-     ${saved.length<3?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="text" id="simNm" maxlength="12" placeholder="方案名稱，例：${['A 照常','B 先還貸款','C 延後買車'][saved.length]}" style="flex:1"><button class="primary" onclick="simSave()" style="flex:none">💾 存成方案</button></div>`:'<div class="small muted">已經存滿 3 個，要先刪掉一個才能再存。</div>'}</div>
    <div class="card"><h2>🎛️ 設定情境</h2><div class="small muted" style="margin-bottom:8px">改了馬上重算，只是試算，不會記帳。基準是你現在的月結表（固定收支、生活費預算、加班預估）。</div>
      <div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><div><label class="f">每月多存（少花）</label><input type="number" inputmode="numeric" value="${c.more||''}" placeholder="例：2000" onchange="simSet('more',this.value)"></div><div><label class="f">每月加班費預估</label><input type="number" inputmode="numeric" value="${c.ot||''}" placeholder="例：10000" onchange="simSet('ot',this.value)"></div></div>
      <div class="dayh" style="margin-top:12px"><span>💸 提前還一筆</span></div>
@@ -2968,6 +2973,11 @@ function renderSim(){ page='sim'; nav(); snapAuto(); SIMMEMO={}; const c=simCfg(
        <div><label class="f">分期每月</label><input type="number" inputmode="numeric" value="${c.buy.inst||''}" placeholder="沒分期就空白" onchange="simSet('buy.inst',this.value)"></div><div><label class="f">分幾期</label><input type="number" inputmode="numeric" value="${c.buy.months||''}" onchange="simSet('buy.months',this.value)"></div></div>
      ${c.buy.on?(goal>=0?`<div class="small" style="color:var(--ok);font-weight:700;margin-top:6px">✓ 照目前計畫，${ymLabel(r.months[goal])} 存款就超過 ${money(c.buy.down)}</div>`:`<div class="small" style="color:var(--bad);font-weight:700;margin-top:6px">照目前計畫，到 ${ymLabel(c.buy.ym)} 存款還不到 ${money(c.buy.down)}</div>`):''}
      <button style="margin-top:12px" onclick="S.sim={};persist();renderSim()">清除目前設定</button></div>
+   <div class="card"><h2>📁 我的方案（最多 3 個）</h2>
+     ${saved.length?saved.map((x,j)=>{ const nt=simSeries(Math.min(SIMN,12),simCfg(x.cfg)).notes; return `<div class="card" style="padding:10px 12px;margin:0 0 8px;border-left:5px solid ${SIM_COL[j%3]}"><div class="row"><b>${esc(x.name)}</b><span class="spacer"></span><label class="small"><input type="checkbox" ${x.on?'checked':''} onchange="simSavedOn('${x.id}',this.checked)"> 畫在圖上比較</label></div>
+       <div class="small muted" style="margin:4px 0">${nt.length?nt.map(t=>t.replace(/<[^>]+>/g,'')).join('；'):'（沒有設定，跟照目前計畫一樣）'}</div>
+       <div class="row" style="gap:6px"><button onclick="simSavedLoad('${x.id}')">✏️ 拿來修改</button><button onclick="simSavedUpdate('${x.id}')">💾 用目前設定覆蓋</button><span class="spacer"></span><button class="danger" onclick="simSavedDel('${x.id}')">刪除</button></div></div>`; }).join(''):'<div class="small muted" style="margin-bottom:8px">還沒有存方案。先在下面設定好情境，再按「存成方案」。例如：A 照常、B 先還元大、C 延後買機車。</div>'}
+     ${saved.length<3?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input type="text" id="simNm" maxlength="12" placeholder="方案名稱，例：${['A 照常','B 先還貸款','C 延後買車'][saved.length]}" style="flex:1"><button class="primary" onclick="simSave()" style="flex:none">💾 存成方案</button></div>`:'<div class="small muted">已經存滿 3 個，要先刪掉一個才能再存。</div>'}</div>
   </div></div>`;
   const sv=document.querySelector('svg[aria-label="存款變化"]'); if(sv){ const w=Math.round(sv.getBoundingClientRect().width); if(w>=200&&Math.abs(w-SIMW)>24&&SIMRETRY<2){ SIMW=w; SIMRETRY++; renderSim(); return; } } SIMRETRY=0; }
 function simSave(){ const el=$('#simNm'), name=(el&&el.value.trim()||['A 照常','B 先還貸款','C 延後買車'][(S.simSaved||[]).length]||'方案').slice(0,12); S.simSaved=S.simSaved||[]; if(S.simSaved.length>=3){ alert('最多存 3 個方案'); return; }
