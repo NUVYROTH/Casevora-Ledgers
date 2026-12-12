@@ -156,7 +156,7 @@ nav .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;borde
 .kpi{position:relative;background:rgba(var(--card-rgb),var(--cardA));border:2px solid var(--line);border-left:5px solid var(--c);border-radius:16px;padding:12px 14px;box-shadow:0 3px 10px rgba(var(--shadow),.06);min-width:0}
 .kpi .t{font-size:calc(13px*var(--fs));font-weight:700;color:var(--muted);padding-right:44px}
 .kpi .v{font-size:calc(clamp(18px,5vw,26px)*var(--fs));font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:46px}
-.kpi .s{font-size:calc(13px*var(--fs));color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi .s{font-size:calc(13px*var(--fs));color:var(--muted);white-space:normal;line-height:1.4;overflow-wrap:anywhere}
 .kpi .i{position:absolute;top:10px;right:10px;width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:calc(24px*var(--fs));background:var(--cs);color:var(--c)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
 .chips button{border-radius:999px;padding:4px 14px;font-weight:700}
@@ -701,6 +701,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   if(isObj(ot.paid)) Object.entries(ot.paid).forEach(([k,v])=>{ if(/^\d{4}-\d{2}$/.test(k)&&Number(v)>=0&&String(v)!=='') s.ot.paid[k]=Math.round(Number(v)); });
   if(!Array.isArray(s.phrases)||(s.phrases.length===1&&s.phrases[0]==='平日加班2H')) s.phrases=['吃飯','平日加班','休息加班']; s.phrases=[...new Set(s.phrases.map(x=>String(x??'').trim().slice(0,30)).filter(Boolean))].slice(0,40);
   s.lastBackup=/^\d{4}-\d{2}-\d{2}$/.test(String(s.lastBackup||''))?s.lastBackup:'';
+  s.sumSeen=/^\d{4}-\d{2}$/.test(String(s.sumSeen||''))?s.sumSeen:'';
   { const ob=isObj(s.budget)?s.budget:{}, cats={}; if(isObj(ob.cats)) Object.entries(ob.cats).forEach(([c,v])=>{ if(EXP.includes(c)&&Number(v)>0) cats[c]=Math.round(Number(v)); });
     s.budget={living:Number(ob.living)>0?Math.round(Number(ob.living)):0,cats}; }
   s.look={theme:isObj(s.look)&&THEMES[s.look.theme]?s.look.theme:'banana',font:isObj(s.look)?fontKey(s.look.font):'sans',fs:isObj(s.look)&&Number(s.look.fs)>=.8&&Number(s.look.fs)<=1.8?Math.round(Number(s.look.fs)*10)/10:1};
@@ -1084,6 +1085,16 @@ function overviewCard(open){ const cur=today().slice(0,7), b=balances(), db=debt
   return `<div class="card o6 billmini"><div class="row" style="margin-bottom:4px"><h2 style="margin:0">📌 本月總覽</h2><span class="spacer"></span><a href="#" onclick="CALV='ledger';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700">📒 月結表 →</a></div>
     <div class="small muted">打勾和月結表是同一份：這裡按了月結表會跟著變，在月結表改了（打勾、取消、延後），這裡也會跟著變。　<a href="#" onclick="CALV='sheet';CALM=today().slice(0,7);go('cal');return false" style="color:var(--brand-d);font-weight:700;white-space:nowrap">放大看收支表 →</a></div>
     ${monthTiles(cur)}${statusBar(cur)}<div class="ovh">🧾 待處理繳費（${open.length}）<a href="#" onclick="go('bills');return false">看全部 →</a></div>${bills}${incH}${dbH}${gH}</div>`; }
+function lateBar(){ const late=billOpen().filter(b=>b.st==='late'); if(!late.length) return ''; const sum=late.reduce((a,b)=>a+b.x.amount,0), nm=late.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,3).map(b=>esc(b.x.name)).join('、');
+  return `<div class="card o1" style="border-color:var(--bad);background:var(--bad-soft)"><div class="row"><b style="color:var(--bad)">🔴 逾期 ${late.length} 筆，合計 ${money(sum)}</b><span class="spacer"></span><button class="primary" onclick="BM=today().slice(0,7);BF='late';go('bills')">去處理</button></div><div class="small muted" style="margin-top:4px">${nm}${late.length>3?` 等 ${late.length} 筆`:''}。已經繳了的話，到「繳費狀態」按「完成」就會消失。</div></div>`; }
+function monthSummary(){ const ym=today().slice(0,7), pm=prevYM(ym); if(S.sumSeen===ym) return ''; const t=monthTotals(pm); if(!t.i&&!t.o) return '';
+  const pp=monthTotals(prevYM(pm)), rs=live().filter(r=>r.date.startsWith(pm)), cats=catTotals(rs).slice(0,3);
+  const over=Object.entries(S.budget.cats||{}).filter(([c,b])=>b>0&&catSpent(c,pm)>b).map(([c,b])=>`${iconOf(c)} ${esc(c)} 超支 ${money(catSpent(c,pm)-b)}`), B=livBudget(pm), ls=livingSpent(pm); if(B>0&&ls>B) over.unshift(`🍙 生活費超支 ${money(ls-B)}`);
+  return `<div class="card o1" style="border-color:var(--brand)"><div class="row"><h2 style="margin:0">📋 ${ymLabel(pm)}總結</h2><span class="spacer"></span><button class="primary" onclick="S.sumSeen='${ym}';persist();renderHome()">知道了</button></div>
+    <div class="bs"><span>收入</span><b style="color:var(--ok)">${money(t.i)}</b></div><div class="bs"><span>支出</span><b>${money(t.o)}</b></div><div class="bs sum"><span>結餘（儲蓄率 ${rateTxt(t.i,t.o)}）</span><b style="color:${t.i-t.o<0?'var(--bad)':'var(--ok)'}">${bm(t.i-t.o)}</b></div>
+    <div class="small muted">支出比前一個月 ${pp.o?(t.o>=pp.o?'多':'少')+money(Math.abs(t.o-pp.o)):'（前一個月沒資料）'}</div>
+    ${cats.length?`<div class="small" style="margin-top:6px"><b>花最多：</b>${cats.map(([c,v])=>`${iconOf(c)} ${esc(c)} ${money(v)}`).join('・')}</div>`:''}
+    ${over.length?`<div class="small" style="margin-top:4px;color:var(--bad);font-weight:700">⚠️ ${over.join('・')}</div>`:'<div class="small" style="margin-top:4px;color:var(--ok)">✓ 沒有超過預算的項目</div>'}</div>`; }
 function renderHome(){
   page='home'; nav();
   const ym=today().slice(0,7), t=monthTotals(ym), pt=monthTotals(prevYM(ym)), nw=netWorth(), n=S.recentN||10, recent=sortRecs(live()).slice(0,n);
@@ -1097,9 +1108,10 @@ function renderHome(){
     ${kpi('本月支出',bmS(t.o),`${pctChg(t.o,pt.o,false)}・點看明細`,'💸','var(--bad)','var(--bad-soft)',money(t.o),'',"kpiShow('out')")}
     ${kpi('本月結餘',bmS(t.i-t.o),`儲蓄率 ${t.i>0?Math.round((t.i-t.o)/t.i*100)+'%':'—'}・${pctChg(t.i-t.o,pt.i-pt.o,true)}`,'🐷',t.i-t.o<0?'var(--bad)':'var(--brand)',t.i-t.o<0?'var(--bad-soft)':'var(--brand-soft)',bm(t.i-t.o))}
     ${kpi('還沒繳（含以前月份）',bmS(openSum),`${open.length} 筆・逾期 ${late.length} 筆・點看明細`,'🧾','#e0a100','#fff3d6',money(openSum),'',"kpiShow('open')")}
-    ${kpi('淨資產',bmS(nw.net),`總資產 ${bmS(nw.assets)}・總負債 ${bmS(nw.liab)}`,'📈','var(--info)','#efe9fb',bm(nw.net),'',"kpiShow('nw')")}
+    ${kpi('淨資產',bmS(nw.net),`總資產 ${bm(nw.assets)}・總負債 ${bm(nw.liab)}`,'📈','var(--info)','#efe9fb',bm(nw.net),'',"kpiShow('nw')")}
    </div>
    <div class="col">
+    ${lateBar()}${monthSummary()}
     <div class="card o1"><h2>✏️ 快速記帳</h2>
       <div class="quick"><input type="text" id="qin" placeholder="例如：吃飯100" onkeydown="if(event.key==='Enter')quickAdd()"><button class="primary" onclick="quickAdd()">記</button></div>
       <div class="paysel"><label class="f" for="paySel" style="margin:0">付款方式</label><select id="paySel" onchange="this.dataset.t='1'">${acctOpts('cash')}</select><button class="addph" onclick="addPhrase()" title="把輸入框裡的字存成常用語">⭐ 加入常用</button></div>
@@ -2274,7 +2286,7 @@ const GUIDES={
   gStep(9,'備份、匯入、換手機（在「🗂️ 資料」頁）',gR(`${gB('⬇️ 下載備份',{pr:1,hl:1,n:1})}`)+gR(`${gB('📥 匯入（Excel 或備份檔）',{n:2})}`),
    `<p>備份和匯入都搬到左邊選單的「🗂️ 資料」頁；首頁只會在你超過 14 天沒備份時，跳出紅色提醒和「下載備份」鈕。</p><ul><li><b>下載備份</b>${gN(1)}：帳、設定、薪資條圖片存成一個檔，放雲端或寄給自己。超過 14 天沒備份會紅字提醒。</li><li><b>📥 匯入</b>${gN(2)}：可以選 Excel（照範本）或備份檔（.json）。</li><li><b>換手機</b>：電腦下載備份 → LINE「傳給自己」到手機並下載 → 手機打開網站，到「🗂️ 資料」頁按「📥 匯入」選那個檔。</li></ul><p class="small muted">電腦和手機的資料不會自動同步，建議固定在一台記帳。</p>`),
   gStep(10,'📌 本月總覽：一眼看完這個月',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:#e6f6ec"><td><span class="gx-n" style="background:var(--ok)">✓</span></td><td>11/10</td><td><b>薪水</b></td><td style="text-align:right">+$49,900</td></tr><tr style="background:#fdeceb"><td><span class="gx-n">1</span></td><td>11/1</td><td><b>零卡</b></td><td style="text-align:right">-$2,875</td></tr></table>`),
-   `<p>首頁的「📌 本月總覽」把這個月要收、要繳的集中在一張卡片，由上到下：</p><ul><li><b>收入、要繳、生活費、預計結餘</b>：已收／預計、已繳／預計、已花／預算，跟月結表一樣。<b>點「收入 🔍」或「本月要繳 🔍」</b>會列出是哪些項目、各多少、有沒有收到／繳了，數字不對就按那一列的「修改」。</li><li><b>本月繳費進度條</b>：綠＝已繳、黃＝已延後、灰＝待繳、紅＝逾期，按下面的小標籤看是哪幾筆。</li><li><b>待處理繳費</b>：每筆有期限、狀態，按「完成」${gN(1)}會記一筆帳，按「延後」挪到下個月；做完的收在「本月已處理」，按錯可以改回。</li><li><b>薪水、負債、儲蓄目標</b>：薪水打勾＝已收到；負債按「本月完成」。</li></ul><p>這裡打勾和「📒 月結表」是同一份，改哪邊另一邊都會跟著變。每天花了什麼，在最下面的「🧾 最近記帳紀錄」。按「放大看收支表 →」可以看完整的表。</p>`),
+   `<p>首頁的「📌 本月總覽」把這個月要收、要繳的集中在一張卡片，由上到下：</p><ul><li><b>收入、要繳、生活費、預計結餘</b>：已收／預計、已繳／預計、已花／預算，跟月結表一樣。<b>點「收入 🔍」或「本月要繳 🔍」</b>會列出是哪些項目、各多少、有沒有收到／繳了，數字不對就按那一列的「修改」。</li><li><b>最上面的紅條與月總結</b>：有逾期的繳費，首頁最上面會出現紅色「逾期 N 筆」，按「去處理」直接到繳費狀態；每個月第一次打開，會出現「上個月總結」（收入、支出、儲蓄率、花最多的分類、有沒有超支），按「知道了」就收起來。</li><li><b>本月繳費進度條</b>：綠＝已繳、黃＝已延後、灰＝待繳、紅＝逾期，按下面的小標籤看是哪幾筆。</li><li><b>待處理繳費</b>：每筆有期限、狀態，按「完成」${gN(1)}會記一筆帳，按「延後」挪到下個月；做完的收在「本月已處理」，按錯可以改回。</li><li><b>薪水、負債、儲蓄目標</b>：薪水打勾＝已收到；負債按「本月完成」。</li></ul><p>這裡打勾和「📒 月結表」是同一份，改哪邊另一邊都會跟著變。每天花了什麼，在最下面的「🧾 最近記帳紀錄」。按「放大看收支表 →」可以看完整的表。</p>`),
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
