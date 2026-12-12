@@ -520,6 +520,20 @@ html.bigtext .kpi .v{overflow:visible;text-overflow:clip;white-space:normal;word
 .tag.tg-expense{background:#fde4e2;color:#b4332e}
 .tag.tg-debt{background:#e6e1fb;color:#5a45c2}
 .tag.tg-deduct{background:#fff0c2;color:#8a6200}
+
+#lockov{position:fixed;inset:0;z-index:99999;background:#fff7e0;display:flex;align-items:center;justify-content:center;padding:20px;overflow:auto}
+#lockov .lb{width:100%;max-width:340px;background:#fff;border:2px solid var(--line,#ecd9a6);border-radius:22px;padding:22px 20px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+#lockov input{text-align:center;letter-spacing:.4em;font-size:max(16px,calc(22px*var(--fs,1)));width:100%}
+.printhead{display:none}
+@media print{
+  html,body{background:#fff!important}body{visibility:visible!important}
+  #hd,#side,#nav,#phead,.gcard,.pagebar,.tabs,.selbar,#cloudPill,#cloudBar,.cloudInline,.toast,#flash,.noprint,select,button,.sidetg{display:none!important}
+  main{margin:0!important;padding:0!important;max-width:none!important}
+  .card{box-shadow:none!important;border:1px solid #bbb!important;background:#fff!important;break-inside:avoid;page-break-inside:avoid;margin-bottom:10px!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .printhead{display:block!important;margin:0 0 10px;padding-bottom:6px;border-bottom:2px solid #333}
+  .printhead b{font-size:18px}.printhead span{font-size:12px;color:#555;margin-left:8px}
+}
 </style>
 </head>
 <body>
@@ -665,7 +679,7 @@ function download(content,name,type){const a=document.createElement('a');a.href=
 
 /* ---------- 資料 ---------- */
 let R=loadR(), S=loadS();
-function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans',fs:1},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[],simSnap:[],fx:{rates:{},upd:'',hold:[]}};}
+function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans',fs:1},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[],simSnap:[],fx:{rates:{},upd:'',hold:[]},inv:{hold:[]}};}
 function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stringify(DEF_ACCTS));
   s.accounts=s.accounts.filter(a=>a&&/^[\w-]{1,40}$/.test(String(a.id))&&String(a.name||'').trim()).map(a=>({id:String(a.id),name:String(a.name).trim().slice(0,20),icon:typeof a.icon==='string'?a.icon.slice(0,8):'💳',init:Number.isFinite(Number(a.init))?Number(a.init):0,dueDay:dayOk(a.dueDay),atype:ACCT_TYPES[a.atype]?a.atype:defType(a.id)})); if(!s.accounts.some(a=>a&&a.id==='cash')) s.accounts.unshift({id:'cash',name:'現金',icon:'💵',init:0,dueDay:0});
   s.accounts.forEach(a=>{ if(a.name==='薪轉帳戶'){ a.name='薪資帳戶'; } else if(/領|轉|加值|\+值/.test(a.name)){ a.name=a.name.replace(/領|轉|加值|\+值/g,'')||'帳戶'; } });
@@ -704,6 +718,7 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
     mode:g.mode==='acct'?'acct':'manual',acct:/^[\w-]{1,40}$/.test(String(g.acct||''))?String(g.acct):'',deadline:/^\d{4}-\d{2}-\d{2}$/.test(String(g.deadline||''))?g.deadline:'',done:g.done===true,doneAt:/^\d{4}-\d{2}-\d{2}$/.test(String(g.doneAt||''))?g.doneAt:''}));
   { const f=s.fx&&typeof s.fx==='object'?s.fx:{}, rt={}; Object.entries(f.rates&&typeof f.rates==='object'?f.rates:{}).forEach(([k,v])=>{ if(/^[A-Z]{3}$/.test(k)&&Number(v)>0&&Number(v)<100000) rt[k]=Number(v); });
     s.fx={rates:rt,upd:/^\d{4}-\d{2}-\d{2}$/.test(String(f.upd||''))?f.upd:'',hold:(Array.isArray(f.hold)?f.hold:[]).filter(h=>h&&/^[\w-]{1,40}$/.test(String(h.id))&&/^[A-Z]{3}$/.test(String(h.cur))).slice(0,100).map(h=>({id:String(h.id),cur:String(h.cur),amt:Number.isFinite(Number(h.amt))?Number(h.amt):0,name:String(h.name||'').trim().slice(0,20),cost:Number(h.cost)>0?Number(h.cost):0,date:/^\d{4}-\d{2}-\d{2}$/.test(String(h.date||''))?h.date:''}))}; }
+  { const iv=s.inv&&typeof s.inv==='object'?s.inv:{}; s.inv={hold:(Array.isArray(iv.hold)?iv.hold:[]).filter(h=>h&&/^[\w-]{1,40}$/.test(String(h.id))&&String(h.name||'').trim()).slice(0,200).map(h=>({id:String(h.id),kind:['tw','us','etf','fund','other'].includes(h.kind)?h.kind:'other',name:String(h.name).trim().slice(0,24),qty:Number(h.qty)>0?Number(h.qty):0,cost:Number(h.cost)>0?Number(h.cost):0,price:Number(h.price)>0?Number(h.price):0,cur:/^[A-Z]{3}$/.test(String(h.cur))?String(h.cur):'TWD',pd:/^\d{4}-\d{2}-\d{2}$/.test(String(h.pd||''))?h.pd:''}))}; }
   return s; }
 function dayOk(v){const n=Math.floor(Number(v));return n>=1&&n<=31?n:0;}
 function loadR(){try{const a=JSON.parse(localStorage.getItem(KEY_R));return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -889,7 +904,14 @@ function commitAdd(rec,onFail,msg){
 /* 分類預算：70% 提醒、90% 注意、100% 超支 */
 function catSpent(cat,ym){ return live().filter(r=>r.date.startsWith(ym)&&r.type==='expense'&&r.category===cat).reduce((a,r)=>a+r.amount,0); }
 function budgetLevel(sp,bud){ const pct=bud?sp/bud*100:0; return pct>=100?{k:'over',t:'超支',c:'var(--bad)'}:pct>=90?{k:'warn',t:'注意',c:'#d9730d'}:pct>=70?{k:'tip',t:'提醒',c:'#c99400'}:{k:'ok',t:'正常',c:'var(--ok)'}; }
-function catAlert(rec){ if(!rec||rec.type!=='expense') return; const bud=S.budget.cats[rec.category]; if(!bud) return; const ym=rec.date.slice(0,7), sp=catSpent(rec.category,ym), before=sp-rec.amount, L=budgetLevel(sp,bud), L0=budgetLevel(before,bud);
+function livAlert(rec){ if(!rec||rec.type!=='expense'||!LIVING.includes(rec.category)) return; const ym=rec.date.slice(0,7), B=livBudget(ym); if(!(B>0)) return; const sp=livingSpent(ym), L=budgetLevel(sp,B), L0=budgetLevel(sp-rec.amount,B);
+  if(L.k==='ok'||L.k===L0.k&&L.k!=='over') return; const pct=Math.round(sp/B*100);
+  setTimeout(()=>flash(L.k==='over'?`🔴 本月生活費已超支 ${money(sp-B)}（${pct}%）`:L.k==='warn'?`🟠 注意：本月生活費已用 ${pct}%，剩 ${money(B-sp)}`:`🟡 提醒：本月生活費已用 ${pct}%，剩 ${money(B-sp)}`),4600); }
+function budgetBanner(){ const ym=today().slice(0,7), rows=[], B=livBudget(ym); if(B>0){ const sp=livingSpent(ym), L=budgetLevel(sp,B); if(L.k==='warn'||L.k==='over') rows.push([`🍙 本月生活費`,sp,B,L]); }
+  Object.entries(S.budget.cats||{}).forEach(([c,b])=>{ if(!(b>0)) return; const sp=catSpent(c,ym), L=budgetLevel(sp,b); if(L.k==='warn'||L.k==='over') rows.push([`${iconOf(c)} ${c}`,sp,b,L]); });
+  if(!rows.length) return ''; const worst=rows.some(r=>r[3].k==='over');
+  return `<div class="card o4" style="border-color:${worst?'var(--bad)':'#d9730d'}"><div class="row"><h2 style="margin:0">${worst?'🔴':'🟠'} 預算提醒</h2><span class="spacer"></span><a href="#" class="small" onclick="budgetEdit();return false">改預算</a></div>${rows.map(([n,sp,b,L])=>`<div class="bs"><span>${n}　<b style="color:${L.c}">${L.t}</b></span><span>${money(sp)} / ${money(b)}（${Math.round(sp/b*100)}%）</span></div>`).join('')}<div class="small muted" style="margin-top:4px">用到 90% 以上才會出現在這裡；70% 以上會在記帳當下提醒。</div></div>`; }
+function catAlert(rec){ livAlert(rec); if(!rec||rec.type!=='expense') return; const bud=S.budget.cats[rec.category]; if(!bud) return; const ym=rec.date.slice(0,7), sp=catSpent(rec.category,ym), before=sp-rec.amount, L=budgetLevel(sp,bud), L0=budgetLevel(before,bud);
   if(L.k==='ok'||L.k===L0.k&&L.k!=='over') return; const pct=Math.round(sp/bud*100);
   const msg=L.k==='over'?`🔴 ${rec.category}本月已超支 ${money(sp-bud)}（${pct}%）`:L.k==='warn'?`🟠 注意：${rec.category}本月已用 ${pct}%，剩 ${money(bud-sp)}`:`🟡 提醒：${rec.category}本月已用 ${pct}%，剩 ${money(bud-sp)}`;
   setTimeout(()=>flash(msg),2300); }
@@ -1091,6 +1113,7 @@ function renderHome(){
       ${SEL.on?selBar(recent.map(r=>r.id)):''}${recent.length?recent.map(recRow).join(''):'<div class="empty">還沒有紀錄喔，在上面打一筆試試看 ✦</div>'}
       ${live().length>n?'<div class="muted small" style="margin-top:6px">更早的紀錄請到「帳務管理」選日期或月份查看。</div>':''}</div>
    </div><div class="col">
+    ${budgetBanner()}
     ${budgetCard()}
     ${calcCard()}
     ${moneyCard()}
@@ -1248,8 +1271,9 @@ function renderManage(){
   const GRP=['day','month','cat','acct'], inGrp=GRP.includes(v); if(inGrp) mg.sub=v;
   const gt=`<button class="${inGrp?'on':''}" onclick="mg.view=mg.sub||'month';renderManage()">📋 明細與分類</button>`;
   const sub=inGrp?`<div class="row tabs" style="margin-bottom:12px;gap:6px"><span class="small muted">看法：</span>${[['day','每日'],['month','每月'],['cat','依分類看支出'],['acct','依帳戶看支出']].map(([k,n])=>`<button class="${v===k?'on':''}" style="padding:5px 12px" onclick="mg.view='${k}';renderManage()">${n}</button>`).join('')}</div>`:'';
+  const prB=(v==='mrep'||v==='yrep'||v==='ana')?`<div class="row noprint" style="margin-bottom:8px"><span class="spacer"></span><button onclick="printPage('${v==='mrep'?ymLabel(mg.month)+' 月報表':v==='yrep'?'年報表':'消費分析'}')">🖨️ 列印／存成 PDF</button></div>`:'';
   const selB=(v==='yrep'||v==='ana')?'':`<div class="row" style="margin-bottom:8px"><span class="small muted">要一次刪掉好幾筆紀錄？</span><span class="spacer"></span><button onclick="selToggle()" class="${SEL.on?'on':''}" style="padding:5px 12px">☑ ${SEL.on?'結束多選':'多選刪除'}</button></div>`;
-  $('#app').innerHTML=`<div class="card"><div class="row tabs" style="margin-bottom:12px">${vt('mrep','📊 月報表')}${vt('yrep','📈 年報表')}${vt('ana','🔍 消費分析')}${gt}${vt('find','🔍 搜尋')}</div>${sub}${selB}${SEL.on?selBar([]):''}${body}</div>`;
+  $('#app').innerHTML=`<div class="card"><div class="row tabs" style="margin-bottom:12px">${vt('mrep','📊 月報表')}${vt('yrep','📈 年報表')}${vt('ana','🔍 消費分析')}${gt}${vt('find','🔍 搜尋')}</div>${sub}${prB}${selB}${SEL.on?selBar([]):''}${body}</div>`;
   if(SEL.on){ const bar=$('#app .selbar'); if(bar) bar.outerHTML=selBar([...document.querySelectorAll('#app .rec')].map(e=>e.getAttribute('onclick').match(/'([^']+)'/)[1])); }
   if(v==='find'){ const q=$('#fq'); if(q&&!q.value) q.focus(); }
   if(v==='mrep'||v==='yrep') chartFitCheck();
@@ -1372,7 +1396,7 @@ function renderAccounts(){
   page='accounts'; nav(); const b=balances(), total=S.accounts.reduce((s,a)=>s+b[a.id],0);
   const nw=netWorth(), li=(l)=>l.length?l.map(([k,v])=>`<div class="bs"><span>${esc(k)}</span><span>${money(v)}</span></div>`).join(''):'<div class="bs muted"><span>沒有</span><span></span></div>';
   $('#app').innerHTML=`${pageAdd('新增帳戶','naNew')}<div class="card"><h2>📊 資產負債表</h2>
-     <div class="dayh"><span>資產</span></div>${li(nw.assetList)}<div class="bs sum"><span>總資產</span><span style="color:var(--ok)">${money(nw.assets)}</span></div>${S.fx.hold.length&&!S.fx.hold.some(h=>!fxRate(h.cur))?`<div class="small muted" style="margin:6px 0"><a href="#" onclick="go('savings');return false">💱 另有外幣存款</a>折合台幣約 ${money(fxTotal())}（參考匯率，不含在上面的總資產和淨資產）</div>`:''}
+     <div class="dayh"><span>資產</span></div>${li(nw.assetList)}<div class="bs sum"><span>總資產</span><span style="color:var(--ok)">${money(nw.assets)}</span></div>${extraAssetsNote()}
      <div class="dayh"><span>負債</span></div>${li(nw.liabList)}<div class="bs sum"><span>總負債</span><span style="color:var(--bad)">${money(nw.liab)}</span></div>
      <div class="bs sum" style="font-size:calc(17px*var(--fs))"><span>淨資產</span><span style="color:${nw.net<0?'var(--bad)':'var(--ok)'}">${bm(nw.net)}</span></div>
      <div class="dayh" style="margin-top:14px"><span>每月淨資產變化（月底）</span></div>${nwChart(12)}
@@ -1684,14 +1708,55 @@ function editFx(id){ const h=S.fx.hold.find(x=>x.id===id); if(!h) return; const 
     h.cur=m.querySelector('#efCur').value; h.amt=amt; h.name=m.querySelector('#efNm').value.trim(); h.cost=Math.max(0,Number(m.querySelector('#efCost').value)||0);
     if(!persist()){ S=JSON.parse(o); return; } m.remove(); renderSavings(); flash('已儲存 ✦'); }; }
 function delFx(id){ const h=S.fx.hold.find(x=>x.id===id); if(!h) return; if(!confirm(`確定刪除「${h.name||fxName(h.cur)}」這筆外幣存款記錄嗎？\n（不會動帳戶裡的錢）`)) return; const o=JSON.stringify(S); S.fx.hold=S.fx.hold.filter(x=>x.id!==id); if(!persist()){ S=JSON.parse(o); return; } renderSavings(); flash('已刪除'); }
+/* ---------- 投資（股票、基金、ETF）：現價手動更新，市值只是參考，不進月結表和淨資產 ---------- */
+const INVK={tw:['🇹🇼','台股'],us:['🇺🇸','美股'],etf:['📊','ETF'],fund:['🏦','基金'],other:['💼','其他']};
+function invRate(c){ return c==='TWD'?1:fxRate(c); }
+function invVal(h){ return Math.round(h.qty*h.price*invRate(h.cur)); }
+function invTotal(){ return S.inv.hold.reduce((a,h)=>a+invVal(h),0); }
+function invCurOpts(sel){ return `<option value="TWD" ${sel==='TWD'?'selected':''}>🇹🇼 台幣（TWD）</option>`+fxCurOpts(sel); }
+function invRow(h){ const r=invRate(h.cur), ok=h.price>0&&r>0, mv=h.qty*h.price, pl=h.cost>0&&h.price>0?mv-h.cost:null, K=INVK[h.kind]||INVK.other;
+  return `<div class="acc"><div class="ic">${K[0]}</div><div class="mid"><div style="font-weight:700">${esc(h.name)} <span class="tag">${K[1]}</span></div><div class="small muted">${fxNum(h.qty,'X')} 單位${h.cost>0?`・成本 ${fxNum(h.cost,h.cur)} ${h.cur}`:''}</div>
+      <div class="small" style="margin-top:4px">現價 <input type="number" step="any" inputmode="decimal" value="${h.price||''}" placeholder="填現價" style="width:100px;padding:4px 8px" onchange="setInvPrice('${h.id}',this.value)"> ${h.cur}${h.pd?`<span class="muted">（${fmtMD(h.pd)}）</span>`:''}</div></div>
+    <div class="bal">${ok?'≈ '+money(Math.round(mv*r)):'<span class="small muted">'+(h.price>0?'請先填匯率':'請填現價')+'</span>'}${pl!==null?`<div class="small" style="color:${pl>=0?'var(--ok)':'var(--bad)'}">${pl>=0?'賺':'賠'} ${fxNum(Math.abs(pl),h.cur)} ${h.cur}（${Math.round(pl/h.cost*1000)/10}%）</div>`:''}</div>
+    <div class="ops"><button onclick="editInv('${h.id}')">修改</button>${moreDel(`delInv('${h.id}')`)}</div></div>`; }
+function invCard(){ const hs=S.inv.hold, ok=hs.every(h=>h.price>0&&invRate(h.cur)>0), pl=hs.reduce((a,h)=>a+(h.cost>0&&h.price>0&&invRate(h.cur)>0?(h.qty*h.price-h.cost)*invRate(h.cur):0),0), hasPl=hs.some(h=>h.cost>0&&h.price>0);
+  return `<div class="card"><div class="row"><h2 style="margin:0">📈 投資（股票、基金、ETF）</h2></div>
+    <div class="small muted" style="margin:4px 0 8px">手動記下持有幾股、成本，再自己更新現價，算市值和賺賠。⚠️ 價格<b>不會自動更新</b>，數字只是參考，不算進月結表和淨資產；買賣、配息請照實際帳戶另外記帳。</div>
+    ${hs.length?`<div class="stats" style="margin-bottom:8px"><div class="stat"><div class="n">${ok?bmS(invTotal()):'—'}</div><div class="l">投資市值（折合台幣）</div></div>${hasPl&&ok?`<div class="stat ${pl>=0?'in':'out'}"><div class="n">${pl>=0?'+':'-'}${bmS(Math.abs(Math.round(pl)))}</div><div class="l">合計賺賠（折合台幣）</div></div>`:''}</div>${hs.map(invRow).join('')}`:'<div class="muted small">還沒有投資。按右上角「＋ 新增投資」，例如「0050 元大台灣50　100 股」。</div>'}
+    <details id="invNew" style="margin-top:10px"><summary><b>➕ 新增投資</b></summary><div class="grid" style="margin-top:8px">
+      <div><label class="f">種類</label><select id="ivKind">${Object.entries(INVK).map(([k,v])=>`<option value="${k}">${v[0]} ${v[1]}</option>`).join('')}</select></div>
+      <div><label class="f">名稱（含代號）</label><input type="text" id="ivNm" maxlength="24" placeholder="例如：0050 元大台灣50"></div>
+      <div><label class="f">持有數量（股／單位）</label><input type="number" id="ivQty" inputmode="decimal" step="any" placeholder="例如：100"></div>
+      <div><label class="f">買入總成本（可不填，算賺賠用）</label><input type="number" id="ivCost" inputmode="decimal" placeholder="例如：15000"></div>
+      <div><label class="f">現在每單位價格（可之後再填）</label><input type="number" id="ivPrice" inputmode="decimal" step="any" placeholder="例如：160"></div>
+      <div><label class="f">價格的幣別</label><select id="ivCur">${invCurOpts('TWD')}</select></div></div>
+      <div class="muted small" style="margin:6px 0">成本和現價要用同一種幣別（例：美股都用美元）。外幣的匯率在上面「💱 外幣存款」的「匯率」裡填。</div>
+      <button class="primary" onclick="addInv()">新增</button></details></div>`; }
+function setInvPrice(id,v){ const h=S.inv.hold.find(x=>x.id===id); if(!h) return; const n=Number(v); h.price=n>0?n:0; h.pd=n>0?today():''; persist(); renderSavings(); }
+function readInvForm(g){ const f={kind:g('Kind'),name:g('Nm').trim(),qty:Number(g('Qty')),cost:Number(g('Cost'))||0,price:Number(g('Price'))||0,cur:g('Cur')};
+  if(!f.name){ alert('請填名稱'); return null; } if(!(f.qty>0)){ alert('持有數量要大於 0'); return null; } if(f.cost<0||f.price<0){ alert('成本和價格不能是負的'); return null; } return f; }
+function addInv(){ const f=readInvForm(k=>$('#iv'+k).value); if(!f) return; const o=JSON.stringify(S); S.inv.hold.push(Object.assign({id:newId(),pd:f.price>0?today():''},f)); if(!persist()){ S=JSON.parse(o); return; } renderSavings(); flash(`已新增「${f.name}」✦${f.price>0?'':'　記得填現價'}`); }
+function editInv(id){ const h=S.inv.hold.find(x=>x.id===id); if(!h) return; const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="box"><h2 style="margin:0 0 10px;font-size:calc(17px*var(--fs))">修改投資</h2><div class="grid">
+    <div><label class="f">種類</label><select id="eiKind">${Object.entries(INVK).map(([k,v])=>`<option value="${k}" ${k===h.kind?'selected':''}>${v[0]} ${v[1]}</option>`).join('')}</select></div><div><label class="f">名稱</label><input type="text" id="eiNm" maxlength="24" value="${esc(h.name)}"></div>
+    <div><label class="f">持有數量</label><input type="number" id="eiQty" inputmode="decimal" step="any" value="${h.qty}"></div><div><label class="f">買入總成本</label><input type="number" id="eiCost" inputmode="decimal" value="${h.cost||''}"></div>
+    <div><label class="f">現價</label><input type="number" id="eiPrice" inputmode="decimal" step="any" value="${h.price||''}"></div><div><label class="f">幣別</label><select id="eiCur">${invCurOpts(h.cur)}</select></div></div>
+    <div class="row" style="margin-top:10px"><button class="danger" id="eiDel">刪除</button><span class="spacer"></span><button id="eiNo">取消</button><button class="primary" id="eiOk">儲存</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('#eiNo').onclick=()=>m.remove(); m.querySelector('#eiDel').onclick=()=>{ m.remove(); delInv(id); };
+  m.querySelector('#eiOk').onclick=()=>{ const f=readInvForm(k=>m.querySelector('#ei'+k).value); if(!f) return; const o=JSON.stringify(S); if(f.price!==h.price) h.pd=f.price>0?today():''; Object.assign(h,f); if(!persist()){ S=JSON.parse(o); return; } m.remove(); renderSavings(); flash('已儲存 ✦'); }; }
+function delInv(id){ const h=S.inv.hold.find(x=>x.id===id); if(!h) return; if(!confirm(`確定刪除「${h.name}」這筆投資記錄嗎？\n（只刪記錄，不會動帳戶裡的錢）`)) return; const o=JSON.stringify(S); S.inv.hold=S.inv.hold.filter(x=>x.id!==id); if(!persist()){ S=JSON.parse(o); return; } renderSavings(); flash('已刪除'); }
+function extraAssetsNote(){ const a=[], fxOk=S.fx.hold.length&&!S.fx.hold.some(h=>!fxRate(h.cur)), ivOk=S.inv.hold.length&&S.inv.hold.every(h=>h.price>0&&invRate(h.cur)>0);
+  if(fxOk) a.push(`外幣存款折合台幣約 ${money(fxTotal())}`); if(ivOk) a.push(`投資市值約 ${money(invTotal())}`); if(!a.length) return '';
+  return `<div class="small muted" style="margin:6px 0"><a href="#" onclick="go('savings');return false">💱 另有</a>${a.join('、')}（參考數字，不含在上面的總資產和淨資產）</div>`; }
 function renderSavings(){
   page='savings'; nav(); const b=balances(), act=S.goals.filter(g=>!g.done), dn=S.goals.filter(g=>g.done);
   const total=act.reduce((s,g)=>s+goalSaved(g,b),0);
-  $('#app').innerHTML=`<div class="pagebar" style="gap:8px"><button onclick="jumpNew('fxNew')">＋ 新增外幣</button><button class="primary" onclick="jumpNew('ngNew')">＋ 新增目標</button></div><div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
+  $('#app').innerHTML=`<div class="pagebar" style="gap:8px;flex-wrap:wrap"><button onclick="jumpNew('fxNew')">＋ 新增外幣</button><button onclick="jumpNew('invNew')">＋ 新增投資</button><button class="primary" onclick="jumpNew('ngNew')">＋ 新增目標</button></div><div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
    <div class="card"><h2>🎯 儲蓄目標</h2>${act.length?act.map(g=>goalRow(g,b)).join(''):'<div class="muted small">還沒有目標。在下面新增一個吧 ✦</div>'}
     <details id="ngNew" style="margin-top:10px"><summary>➕ 新增目標</summary><div style="margin-top:8px">${goalFormHTML('ng')}</div><button class="primary" style="margin-top:10px" onclick="addGoal()">新增</button></details>
     <div class="muted small" style="margin-top:8px">「自己標記」：在首頁打「旅遊基金存5000」或「旅遊基金存到台新5000」，進度會增加，但<b>帳戶餘額不變、不算支出</b>。花錢照平常記帳就好，不會扣目標。<br>「綁定帳戶」：用轉帳存錢，例如「台新轉儲蓄專戶5000」。</div></div>
    ${fxCard()}
+   ${invCard()}
    ${dn.length?`<div class="card"><details><summary>✅ 已完成（${dn.length}）</summary>${dn.map(g=>goalRow(g,b)).join('')}</details></div>`:''}`;
 }
 function addGoal(){ const f=readGoalForm('ng',null); if(!f) return; const o=JSON.stringify(S);
@@ -2210,7 +2275,8 @@ const GUIDES={
   gStep(11,'☑ 多選一次刪除',gC(gR(`${gB('☑ 多選',{hl:1,n:1})}`)+gR(`<span class="gx-n" style="background:var(--brand)">✓</span><b style="flex:1">午餐</b><b>-$120</b>`)+gR(`${gB('🗑 刪除選取的 2 筆',{rd:1,n:2})}`)),
    `<p>「最近記帳紀錄」右上按「☑ 多選」${gN(1)}，點每一筆前面的方框打勾，再按「🗑 刪除選取的」${gN(2)}。</p><p>刪掉的會放在「最近刪除」，<b>30 天內可以救回來</b>。帳務管理頁也可以多選刪除。</p>`),
   gStep(12,'🧮 試算，覺得可以就照計畫',gC(gR(`<span class="gx-s" style="flex:1">手上有</span>${gIn('2000')}`)+gR(`${gIn('飯錢')}${gIn('150*7')}<b>$1,050</b>`)+gR(`${gIn('油錢')}${gIn('200')}<b>$200</b>`)+gR(`<span class="gx-s" style="flex:1">會剩</span><b style="color:var(--ok)">$750</b>`)+gR(gB('✅ 照計畫執行',{pr:1,hl:1,n:1}))),
-   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`)]},
+   `<p>填手上有多少、每一項的算式（可以用 + − × ÷ 和括號，例如 150*7），馬上算出<b>會剩多少</b>。</p><p>覺得可以就按「✅ 照計畫執行」${gN(1)}，首頁會追蹤這幾天<b>實際花了多少</b>、還能花多少。試算本身不會記帳。</p><p><b>想改計畫</b>：在「進行中的計畫」按「修改」，可以改名稱、開始日期、天數、手上有多少，每一列都能改或按 ✕ 刪掉，也能按「＋ 加一列」。</p>`),
+  gStep(13,'💡 預算超支提醒','',`<p>記帳時，本月「生活費」或某個分類花到 <b>70%／90%／100%</b> 會跳提醒；首頁也會出現「預算提醒」小卡，列出快用完的項目。預算在首頁設定。</p>`)]},
  cal:{t:'行事曆使用說明',steps:()=>[
   gStep(1,'五種看法',gR(`<span class="seg" style="display:inline-flex"><button class="on" style="padding:3px 10px;font-size:calc(12px*var(--fs))">月檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">週檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">清單檢視</button></span>${gN(1)}`),
    `<p>上面切換${gN(1)}：<b>月檢視</b>像月曆、<b>週檢視</b>看一週每天的事、<b>清單檢視</b>照日期一條一條列出來（<b>點一行就能改金額、取消延後</b>）、<b>📋 收支表</b>像 Excel 一張表，已繳／已收到的整列變綠（只用來看）、<b>📒 月結表</b>每個月一欄：收入、支出、餘額、存款，還有現金和銀行各有多少。</p>`),
@@ -2221,7 +2287,8 @@ const GUIDES={
   gStep(4,'這個月能存多少',gR(`${gK('預計收入','$49,900','var(--ok)')}${gK('要繳的錢','$45,000','var(--bad)')}`)+gR(`${gK('生活費','$5,000','#e0a100')}${gK('可以存','-$100','var(--bad)')}`),
    `<p>最上面四張卡會算：<b>預計收入 − 要繳的錢 − 生活費 = 這個月預計可以存</b>，跟📒月結表的「餘額」是同一個數字（已經記的加班費、其他收入和支出也算進去）。</p><p>變成<b>紅色負數</b>代表這個月會不夠用，可以早點想辦法（延後、少花一點）。換月份就能看之後每個月。</p>`),
   gStep(5,'📒 月結表：像 Excel 一樣看每個月',gC(`<table style="width:100%;font-size:calc(12px*var(--fs));border-collapse:collapse"><tr style="background:var(--brand-soft)"><td><b>項目</b></td><td style="text-align:right"><b>115.12</b></td><td style="text-align:right"><b>116.1</b></td></tr><tr><td>薪水</td><td style="text-align:right;color:var(--ok)">49,900</td><td style="text-align:right;color:var(--ok)">49,900</td></tr><tr><td>房租</td><td style="text-align:right;color:var(--bad)">-3,900</td><td style="text-align:right;color:var(--bad)">-3,900</td></tr><tr style="border-top:2px solid var(--ink)"><td><b>餘額</b></td><td style="text-align:right"><b>5,500</b></td><td style="text-align:right"><b>6,777</b></td></tr><tr style="background:#fff8d6"><td><b>存款</b></td><td style="text-align:right"><b>22,471</b></td><td style="text-align:right"><b>29,248</b></td></tr><tr><td>　💵 現金</td><td style="text-align:right">4,400</td><td></td></tr><tr><td>　🏦 銀行</td><td style="text-align:right">18,000</td><td></td></tr></table>`)+gR(gB('📒 月結表',{pr:1,hl:1,n:1})),
-   `<p>切到「📒 月結表」${gN(1)}（首頁「本月總覽」右上角也有連結）。<b>點左邊的項目名稱（旁邊有 ✏️）可以改名稱、改類型</b>：把「支出」改成「還負債」，選「＋ 新增一筆負債」，再選是「貸款／分期」還是「跟人借的錢」，填目前還欠多少，就會在「負債」頁多一筆，每月還款金額和繳款日跟這裡一樣。月結表和負債頁的名字不一樣時，負債頁最上面會出現「🔧 名稱不一致」，一鍵統一。左邊是項目，<b>每個月一欄</b>，可以選看 3、6、12 個月；手機往右滑看其他月份。</p><ul><li><b>餘額</b>：這個月收入 − 支出。</li><li><b>⬇️ 匯出 Excel</b>：把畫面上這幾個月的月結表（含總計）存成 Excel 檔（檔名 xiaozhang_monthly_月份.xlsx），數字可以在 Excel 裡直接加總、列印。<b>顏色跟畫面一樣</b>：已繳的有底色、收入綠色、支出紅色、預計是灰色斜體、總計和存款有黃底，主色跟著你選的色調（需要網路）。</li><li><b>總計</b>（最右邊一欄）：畫面上這幾個月加起來，例如 6 個月總共繳多少房租、總共存下多少；存款那格是最後一個月的期末金額。</li><li><b>存款</b>：這個月結束時大概有多少錢（過去＝月底實際、本月＝現在＋還沒發生的、之後＝預估）。</li><li><b>現金／銀行</b>：存款分成身上和銀行各多少（過去和本月）。</li><li><b>點一下格子</b>可以改數字，<b>空的「—」格子也可以點</b>，直接填那個月的金額（例：下個月水電已經知道多少）；固定項目可選「只改這個月」或「這個月起之後都改」；生活費、加班費只改那個月。</li><li><b>請假的原因</b>：薪水、節金＋加給的格子下面會出現小字，例如「扣請假 $1,663」「請假 12h 這期不扣」。點那一格會列出哪幾天請了什麼假、怎麼算出這個數字。</li><li><b>延後的那一期</b>：延後到下個月後，那一格會分成兩小格（例如「11月期」「12月期」），繳了的那一期會變成 ✓ 有底色，還沒繳的是淡色。點一下會一期一期列出來，可以分別「標示已繳」「修改」「再延後一個月」「取消延後」；<b>點兩下</b>就是兩期一起標示已繳。</li><li><b>換月份會自動更新</b>：例如 12/1 00:00 一過，月結表、行事曆、繳費狀態會自動換到新的月份，上個月改成「實際」的數字；網頁開著也會更新（手機切回來時就會更新）。</li><li><b>打錯、多打一格</b>：點那一格 →「🗑 刪除」，選「只刪這一格」或「從這個月起整列都刪掉」。</li><li><b>＋ 新增一列</b>（表格下面）：加新的分期、固定支出或收入，可以選只有一個月或每月、每幾個月。</li><li><b>點兩下</b>切換已繳／未繳，已繳的格子會<b>填滿顏色</b>（跟著你選的色調）。</li><li><b>全部聯動</b>：在這裡改的金額，繳費狀態、清單、收支表、首頁提醒都會一起變；行事曆上方的「預計可以存」、收支表的「預計結餘」和這裡的「餘額」是同一個數字。</li><li>淡色斜體＝預計。</li></ul><p>💳 <b>負債、薪資會自動帶進來</b>：薪資頁的薪水、負債頁有填「每月還多少」和「每月幾號繳」的貸款，都會自動出現在表裡（貸款會在固定收支多一筆「○○還款」，之後改負債頁，表跟著改）。表的下面會列負債還欠多少、儲蓄目標進度（存錢不算支出，所以不放在表內）。</p>`)]},
+   `<p>切到「📒 月結表」${gN(1)}（首頁「本月總覽」右上角也有連結）。<b>點左邊的項目名稱（旁邊有 ✏️）可以改名稱、改類型</b>：把「支出」改成「還負債」，選「＋ 新增一筆負債」，再選是「貸款／分期」還是「跟人借的錢」，填目前還欠多少，就會在「負債」頁多一筆，每月還款金額和繳款日跟這裡一樣。月結表和負債頁的名字不一樣時，負債頁最上面會出現「🔧 名稱不一致」，一鍵統一。左邊是項目，<b>每個月一欄</b>，可以選看 3、6、12 個月；手機往右滑看其他月份。</p><ul><li><b>餘額</b>：這個月收入 − 支出。</li><li><b>⬇️ 匯出 Excel</b>：把畫面上這幾個月的月結表（含總計）存成 Excel 檔（檔名 xiaozhang_monthly_月份.xlsx），數字可以在 Excel 裡直接加總、列印。<b>顏色跟畫面一樣</b>：已繳的有底色、收入綠色、支出紅色、預計是灰色斜體、總計和存款有黃底，主色跟著你選的色調（需要網路）。</li><li><b>總計</b>（最右邊一欄）：畫面上這幾個月加起來，例如 6 個月總共繳多少房租、總共存下多少；存款那格是最後一個月的期末金額。</li><li><b>存款</b>：這個月結束時大概有多少錢（過去＝月底實際、本月＝現在＋還沒發生的、之後＝預估）。</li><li><b>現金／銀行</b>：存款分成身上和銀行各多少（過去和本月）。</li><li><b>點一下格子</b>可以改數字，<b>空的「—」格子也可以點</b>，直接填那個月的金額（例：下個月水電已經知道多少）；固定項目可選「只改這個月」或「這個月起之後都改」；生活費、加班費只改那個月。</li><li><b>請假的原因</b>：薪水、節金＋加給的格子下面會出現小字，例如「扣請假 $1,663」「請假 12h 這期不扣」。點那一格會列出哪幾天請了什麼假、怎麼算出這個數字。</li><li><b>延後的那一期</b>：延後到下個月後，那一格會分成兩小格（例如「11月期」「12月期」），繳了的那一期會變成 ✓ 有底色，還沒繳的是淡色。點一下會一期一期列出來，可以分別「標示已繳」「修改」「再延後一個月」「取消延後」；<b>點兩下</b>就是兩期一起標示已繳。</li><li><b>換月份會自動更新</b>：例如 12/1 00:00 一過，月結表、行事曆、繳費狀態會自動換到新的月份，上個月改成「實際」的數字；網頁開著也會更新（手機切回來時就會更新）。</li><li><b>打錯、多打一格</b>：點那一格 →「🗑 刪除」，選「只刪這一格」或「從這個月起整列都刪掉」。</li><li><b>＋ 新增一列</b>（表格下面）：加新的分期、固定支出或收入，可以選只有一個月或每月、每幾個月。</li><li><b>點兩下</b>切換已繳／未繳，已繳的格子會<b>填滿顏色</b>（跟著你選的色調）。</li><li><b>全部聯動</b>：在這裡改的金額，繳費狀態、清單、收支表、首頁提醒都會一起變；行事曆上方的「預計可以存」、收支表的「預計結餘」和這裡的「餘額」是同一個數字。</li><li>淡色斜體＝預計。</li></ul><p>💳 <b>負債、薪資會自動帶進來</b>：薪資頁的薪水、負債頁有填「每月還多少」和「每月幾號繳」的貸款，都會自動出現在表裡（貸款會在固定收支多一筆「○○還款」，之後改負債頁，表跟著改）。表的下面會列負債還欠多少、儲蓄目標進度（存錢不算支出，所以不放在表內）。</p>`),
+  gStep(6,'📆 匯出到手機行事曆（.ics）','',`<p>按行事曆最上面「📆 匯出到手機行事曆」，選匯出幾個月、提醒時間，下載 .ics 檔，用手機或 Google／Apple 行事曆開啟就會有繳費日提醒。這是<b>當下的快照</b>，改了金額要重新匯出。⚠️ 事件標題可能同步到你的行事曆帳號；金額預設不放進標題。</p>`)]},
  bills:{t:'繳費狀態使用說明',steps:()=>[
   gStep(1,'選月份、選分頁',gR(`${gB('◀')}<b>2026年11月</b>${gB('▶')}`)+gR(`${gN(1)}${gB('未繳（2）',{dk:1})}${gB('逾期（1）')}${gB('已繳（8）')}${gB('已延後')}${gB('全部')}`),
    `<p>用 ◀ ▶ 換月份。分頁${gN(1)}可以只看未繳、逾期、已繳、已延後。</p><p>狀態：${gTag('待繳')} 還沒到期、${gTag('今天到期','today')}、${gTag('逾期','late')} 過了期限還沒按完成、${gTag('已繳','done')}、${gTag('已延後 → 12月','moved')}。</p>`),
@@ -2305,7 +2372,8 @@ const GUIDES={
   gStep(4,'綁定帳戶：有專門的存錢帳戶',gC(gR(`${gIn('台新轉儲蓄專戶5000',1)}${gB('記',{pr:1,n:1})}`)),
    `<p>目標選「綁定帳戶」時，那個帳戶的餘額就是存了多少。用轉帳存錢${gN(1)}，例如「台新轉儲蓄專戶5000」。</p>`),
   gStep(5,'看進度',gC(gR(`<b style="flex:1">旅遊基金</b><b>$12,000 / $30,000</b>`)+`<div class="prog" style="margin:0"><i style="width:40%"></i></div>`+gR(`<span class="gx-s">還要 $18,000・每月約 $2,571</span>`)),
-   `<p>會顯示存了多少、還差多少、照期限每個月要存多少。達成後可以按「完成」收起來。</p>`)]},
+   `<p>會顯示存了多少、還差多少、照期限每個月要存多少。達成後可以按「完成」收起來。</p>`),
+  gStep(6,'📈 投資（股票、基金、ETF）','',`<p>按「＋ 新增投資」填名稱、單位數、成本、現價；現價可直接在列上改，會算市值和賺賠。⚠️ <b>價格不會自動更新</b>，要自己填；投資市值只是參考，<b>不算進月結表和淨資產</b>，帳戶頁只在下方註明。</p>`)]},
  sim:{t:'情境模擬使用說明',steps:()=>[
   gStep(1,'設定情境',gC(gR(`<span class="gx-s" style="flex:1">每月多存</span>${gIn('2000',1)}`)+gR(`<span class="gx-s" style="flex:1">提前還</span>${gIn('元大 ▾')}${gIn('30000')}`)+gR(`<span class="gx-s" style="flex:1">🛵 買機車</span>${gIn('2027-05')}${gIn('70000')}`)),
    `<ul><li><b>每月多存（少花）</b>、<b>每月加班費預估</b>：從下個月起每月加上去。</li><li><b>提前還一筆</b>：選負債、哪個月、多還多少。有填年利率的會用攤還算，還清後就不用再繳月付。</li><li><b>買東西</b>：勾「要模擬」，填哪個月、一次付多少、分期、每月養車費。</li></ul><p class="small muted">改了馬上重算，只是試算，不會記帳。基準就是你的月結表。</p>`),
@@ -2333,7 +2401,8 @@ const GUIDES={
   gStep(5,'🔍 消費分析',gR(`${gB('月',{pr:1,n:1})}${gB('季')}${gB('年')}`)+gR(`${gK('固定支出','$12,000','#e0a100')}${gK('變動支出','$8,300','var(--info)')}`),
    `<p>上面選<b>月、季、年</b>${gN(1)}，跟上一期比。</p><ul><li><b>總支出、每日平均</b>，和上期比多還是少。</li><li><b>固定 vs 變動</b>：房租、帳單、還款、每月固定收支算固定；吃飯、購物等日常花費算變動。</li><li><b>花最多的前 10 名</b>，點一下可以修改。</li><li><b>各分類 vs 上期</b>，選「月」時還會看分類預算剩多少。</li></ul>`),
   gStep(4,'搜尋與修改',gC(gR(`${gIn('🔍 午餐',1)}${gIn('全部類型 ▾')}`)+gR(`<span>🍙</span><b style="flex:1">午餐</b><b style="color:var(--bad)">-$120</b>`)),
-   `<p>打關鍵字（項目、分類、對象、帳戶都可以），也可以選類型和日期範圍。點結果就能修改或刪除；修改頁面<b>右上角「儲存」就在「刪除」旁邊</b>（下面也有一顆「儲存」），改完按儲存。</p><p><b>一次刪很多筆</b>：右上按「☑ 多選刪除」，打勾後按「🗑 刪除選取的」，會放進「最近刪除」30 天內可救回。</p><p>要匯出給 Excel，到「設定 → 匯出 CSV」。</p>`)]},
+   `<p>打關鍵字（項目、分類、對象、帳戶都可以），也可以選類型和日期範圍。點結果就能修改或刪除；修改頁面<b>右上角「儲存」就在「刪除」旁邊</b>（下面也有一顆「儲存」），改完按儲存。</p><p><b>一次刪很多筆</b>：右上按「☑ 多選刪除」，打勾後按「🗑 刪除選取的」，會放進「最近刪除」30 天內可救回。</p><p>要匯出給 Excel，到「設定 → 匯出 CSV」。</p>`),
+  gStep(6,'🖨️ 列印／存成 PDF','',`<p>月報表、年報表、消費分析右上有「🖨️ 列印」，會只印報表內容，選印表機或「另存為 PDF」即可，實際效果依瀏覽器而定。⚠️ 報表含收支金額，分享前先想想。</p>`)]},
  opts:{t:'常用選項使用說明',steps:()=>[
   gStep(1,'快速記帳常用語',gC(gR(`${gIn('平日加班2H')}${gB('↑')}${gB('↓')}${gB('儲存',{n:1})}${gB('刪除',{rd:1,n:2})}`)),
    `<p>直接改字按「儲存」${gN(1)}；↑↓ 調整在首頁出現的順序；不要的按「刪除」${gN(2)}。</p><p>從首頁常用語旁邊的「編輯」進來的話，<b>新增完會自動回到首頁</b>；上面也有「← 返回首頁」。</p>`),
@@ -2357,7 +2426,8 @@ const GUIDES={
   gStep(5,'安裝成手機 App',gC(gR(`<span>📲</span><b style="flex:1">安裝成手機 App</b>${gB('加入主畫面',{pr:1,n:1})}`)),
    `<p>資料頁有「📲 安裝成手機 App」${gN(1)}：<b>iPhone</b> 用 Safari，按分享鈕 →「加入主畫面」；<b>Android</b> 用 Chrome，按右上「⋮」→「安裝應用程式」（有「一鍵安裝」鈕就直接按）。</p><p>🍎 <b>iPhone：原本網頁裡的資料，App 不會連動</b>。App 和網頁各存各的、不會同步，所以安裝後 App 一開始是空的。要搬舊資料：先在網頁「下載備份」，再開 App →「從備份還原」。搬完<b>只選一邊記帳</b>（建議都在 App 記），不要兩邊都記，不然兩份會愈差愈多。</p><p>🤖 <b>Android（Chrome）：通常是同一份資料</b>，原本的帳裝完就在，不用搬，在 App 或網頁記的都會一起出現。如果是用別的瀏覽器（例如 Samsung Internet）裝的，或 App 裡找不到原本的帳，就照 iPhone 的方式備份再還原。因為是同一份，清除 Chrome 網站資料會讓 App 的資料一起消失。</p><p>⚡ <b>長按桌面的記帳幫手圖示（Android Chrome）</b>，會跳出捷徑：快速記帳、繳費狀態、行事曆與月結表、加班與請假，點一下直接開到那一頁；快速記帳會把游標放進輸入框，馬上打「午餐120」就能記。這是網頁能做到最接近桌面小工具的方式（網頁做不出真正的小工具）。有的手機桌面不支援長按捷徑，那就用「加入主畫面」的方式，再多放一個圖示。</p><p>備份照常定期做；備份檔有薪資，不要傳給別人。</p><p>有網路時 App 會自動更新成最新版；沒網路也能記帳，只有匯入 Excel 需要網路。</p>`),
   gStep(6,'電腦手機連線（claude.ai 雲端版）',gC(gR(`<span>☁️</span><b style="flex:1">雲端同步</b><span class="gx-s">已同步</span>`)),
-   `<p>另外有一份<b>claude.ai 雲端版</b>，電腦和手機用<b>同一個 claude.ai 帳號</b>開同一個網址，資料會自動同步。網址：<b style="word-break:break-all">https://claude.ai/artifact/NDWbNxqtpmpmrpy8tG21tj</b>（私人，只有你的帳號開得了，之後更新也不會換網址）。</p><ol><li>先在這個網站「下載備份」。</li><li>到雲端版的設定按「匯入」選備份檔，只要做一次，另一台會自動拿到。</li><li>右下角小標籤會顯示「已同步」；兩台改到不同內容時會讓你選用哪一邊。</li><li>🖼️ <b>背景圖每台各自設定，不會同步</b>：手機和電腦可以放不同的背景。</li></ol><p>⚠️ 雲端版和這個網站的資料是<b>各自獨立</b>的兩份，不會互相同步；照片附件也不同步。備份檔有薪水等資料，不要分享給別人。</p>`)]}
+   `<p>另外有一份<b>claude.ai 雲端版</b>，電腦和手機用<b>同一個 claude.ai 帳號</b>開同一個網址，資料會自動同步。網址：<b style="word-break:break-all">https://claude.ai/artifact/NDWbNxqtpmpmrpy8tG21tj</b>（私人，只有你的帳號開得了，之後更新也不會換網址）。</p><ol><li>先在這個網站「下載備份」。</li><li>到雲端版的設定按「匯入」選備份檔，只要做一次，另一台會自動拿到。</li><li>右下角小標籤會顯示「已同步」；兩台改到不同內容時會讓你選用哪一邊。</li><li>🖼️ <b>背景圖每台各自設定，不會同步</b>：手機和電腦可以放不同的背景。</li></ol><p>⚠️ 雲端版和這個網站的資料是<b>各自獨立</b>的兩份，不會互相同步；照片附件也不同步。備份檔有薪水等資料，不要分享給別人。</p>`),
+  gStep(7,'🔒 App 鎖（本機畫面鎖）','',`<p>在這頁設定數字密碼，打開 App 或離開一段時間後要輸入才能看。<b>它只是擋住畫面，不是加密</b>；密碼<b>無法找回</b>，忘記只能清除本機資料（先有備份才不會全沒）。鎖不會放進備份檔、也不會同步，每台裝置各自設定。</p>`)]}
 };
 const GUIDE_KEY='casevoraXiaozhang_guide_';
 function guideBox(k){ const g=GUIDES[k]; if(!g) return ''; let open=false; try{ open=localStorage.getItem(GUIDE_KEY+k)==='1'; }catch(e){}
@@ -2528,7 +2598,7 @@ function renderCal(){ page='cal'; nav(); const M=CALM, ev=monthEvents(M), P=mont
   else { grid=ev.length?ev.map((e,i)=>`<div class="lrow ${e.date===t?'now':''} ${e.st==='done'||e.st==='got'?'lfill':''}" onclick="if(!event.target.closest('button'))evEdit('${M}',${i})" title="點一下修改"><div class="ld">${fmtMD(e.date)}<span class="small muted">（${WK[new Date(e.date+'T00:00').getDay()]}）</span></div><div class="ln"><b>${esc(e.name)}</b>${e.note?`<div class="small muted">${esc(e.note)}</div>`:''}${e.from?`<div class="small muted">${ymShort(e.from)}延後過來</div>`:''}</div>
       <span class="pill ev-${e.st}">${EV_TXT[e.st]}${e.st==='moved'?` → ${ymShort(e.to)}`:''}</span><b class="la" style="color:${e.type==='income'?'var(--ok)':e.type==='goal'?'var(--info)':'var(--ink)'}">${e.type==='income'?'+':e.type==='goal'?'':'-'}${money(e.amt)} <span class="small" style="color:var(--brand-d)">✎</span></b>
       </div>`).join('')+tickHint():'<div class="empty">這個月沒有排定的收支</div>'; }
-  $('#app').innerHTML=`<div class="kpis">
+  $('#app').innerHTML=`<div class="pagebar"><button onclick="icsModal()">📆 匯出到手機行事曆（.ics）</button></div><div class="kpis">
      ${kpi('預計收入',bmS(P.inc),'薪水、節金、上個月加班費','💰','var(--ok)','var(--ok-soft)',money(P.inc))}
      ${kpi('要繳的錢',bmS(P.out),`${ev.filter(e=>e.type==='bill'&&OPEN_ST.includes(e.st)).length} 筆還沒繳`,'🧾','var(--bad)','var(--bad-soft)',money(P.out),'',"BM=CALM;BF='open';go('bills')")}
      ${kpi('生活費預算',bmS(P.liv),P.liv?'吃飯、交通等日常花費':'到首頁設定','🍙','#e0a100','#fff3d6',money(P.liv))}
@@ -3299,6 +3369,7 @@ function renderSettings(){
   const trashN=R.filter(r=>r.deleted).length;
   $('#app').innerHTML=`
    ${backupCard()}
+   ${lockCardHTML()}
    <div class="card"><h2>📥 匯入 Excel</h2>
      <div class="small" style="margin-bottom:8px">1. 先下載範本，照範本的欄位把資料貼進去（不用的工作表可以留空）　2. 選檔案匯入，會先給你預覽，按「確定匯入」才會加進去</div>
      <div class="row"><button onclick="downloadTemplate()">下載範本</button><button class="primary" onclick="$('#xlsFile').click()">選擇檔案匯入（Excel 或備份檔）</button><input type="file" id="xlsFile" accept=".xlsx,.xls,.csv,.json,application/json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" hidden onchange="importExcel(this)"></div>
@@ -3417,6 +3488,66 @@ const _go2=go2; window.go2=function(k){ if(k==='trash'){ selT=new Set(); renderT
     if(!wait||busy()) return; wait=false; const y=window.scrollY; try{ go(page); }catch(e){} window.scrollTo(0,y);
     flash(t.slice(8)==='01'?`已換到 ${ymLabel(t.slice(0,7))}，月結表已更新 ✦`:'日期換了，畫面已更新 ✦'); };
   setInterval(tick,30000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) tick(); }); window.addEventListener('focus',tick); })();
+
+/* ---------- App 鎖（數字密碼）：只存在這台裝置，只擋順手翻看，不是加密 ---------- */
+const LOCK_KEY='casevoraXiaozhang_lock'; let LOCK_HID=0;
+function lockCfg(){ try{ const c=JSON.parse(localStorage.getItem(LOCK_KEY)); return c&&c.h&&c.salt?c:null; }catch(e){ return null; } }
+function lockHash(pin,salt){ let h1=0xdeadbeef^0, h2=0x41c6ce57^0, str=salt+':'+pin+':'+salt; for(let r=0;r<2000;r++){ for(let i=0;i<str.length;i++){ const ch=str.charCodeAt(i); h1=Math.imul(h1^ch,2654435761); h2=Math.imul(h2^ch,1597334677); } h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909); }
+  return (4294967296*(2097151&h2)+(h1>>>0)).toString(36); }
+let LOCK_FAIL=0, LOCK_WAIT=0;
+function showLock(){ const c=lockCfg(); if(!c||document.getElementById('lockov')) return; const o=document.createElement('div'); o.id='lockov'; o.setAttribute('role','dialog'); o.setAttribute('aria-label','App 鎖');
+  o.innerHTML=`<div class="lb"><div style="font-size:42px">🔒</div><h2 style="margin:6px 0">記帳幫手已上鎖</h2><div class="small muted" style="margin-bottom:12px">請輸入數字密碼</div>
+    <input type="password" id="lkIn" inputmode="numeric" autocomplete="off" maxlength="6" aria-label="密碼"><div id="lkMsg" class="small" style="min-height:22px;color:var(--bad,#c0392b);margin:6px 0"></div>
+    <button class="primary" id="lkOk" style="width:100%">解鎖</button><div style="margin-top:12px"><a href="#" id="lkForgot" class="small">忘記密碼？</a></div></div>`;
+  document.body.appendChild(o); const inp=o.querySelector('#lkIn'), msg=o.querySelector('#lkMsg');
+  const tryIt=()=>{ if(Date.now()<LOCK_WAIT){ msg.textContent=`試太多次了，請 ${Math.ceil((LOCK_WAIT-Date.now())/1000)} 秒後再試`; return; }
+    if(lockHash(inp.value,c.salt)===c.h){ LOCK_FAIL=0; o.remove(); return; } LOCK_FAIL++; inp.value=''; if(LOCK_FAIL>=5){ LOCK_WAIT=Date.now()+30000; LOCK_FAIL=0; msg.textContent='錯太多次，請等 30 秒再試'; } else msg.textContent=`密碼不對（還可以試 ${5-LOCK_FAIL} 次）`; inp.focus(); };
+  o.querySelector('#lkOk').onclick=tryIt; inp.addEventListener('keydown',e=>{ if(e.key==='Enter') tryIt(); }); setTimeout(()=>inp.focus(),50);
+  o.querySelector('#lkForgot').onclick=e=>{ e.preventDefault(); msg.style.color='var(--ink,#333)'; msg.innerHTML='密碼沒辦法找回。要重設，只能<b>清掉這個瀏覽器裡的全部資料</b>（記帳紀錄、設定都會消失），之後可用備份檔還原。<br><button class="danger" id="lkWipe" style="margin-top:8px">我已經有備份，清除全部並重設</button>';
+    const w=o.querySelector('#lkWipe'); let armed=false; w.onclick=()=>{ if(!armed){ armed=true; w.textContent='再按一次確認（無法復原）'; return; } try{ localStorage.removeItem(LOCK_KEY); localStorage.removeItem(KEY_R); localStorage.removeItem(KEY_S); indexedDB.deleteDatabase('casevoraLedgerPhotos'); }catch(_){} location.reload(); }; }; }
+function lockNow(){ if(lockCfg()) showLock(); }
+document.addEventListener('visibilitychange',()=>{ const c=lockCfg(); if(!c) return; if(document.hidden){ LOCK_HID=Date.now(); } else if(c.auto>0&&LOCK_HID&&Date.now()-LOCK_HID>c.auto*60000){ showLock(); } });
+function lockCardHTML(){ if(window.CLOUD) return ''; const c=lockCfg();
+  return `<div class="card"><h2>🔒 App 鎖（數字密碼）</h2><div class="small muted" style="margin-bottom:8px">打開記帳幫手要先輸入 4～6 位數字密碼。⚠️ 它只能擋住「順手翻看」，<b>不是加密</b>，資料仍存在這個瀏覽器裡；密碼只記在這台裝置，換手機要重設，也不會放進備份檔。忘記密碼無法找回，只能清除這個瀏覽器的全部資料。</div>
+    ${c?`<div class="notice small" style="margin-bottom:8px">✅ 已開啟 App 鎖（${c.auto>0?`離開超過 ${c.auto} 分鐘自動上鎖`:'只有重新開啟時上鎖'}）</div>`:''}
+    <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${c?`<div><label class="f">目前密碼</label><input type="password" id="lkOld" inputmode="numeric" maxlength="6" autocomplete="off"></div>`:''}
+      <div><label class="f">${c?'新密碼':'設定密碼'}（4～6 位數字）</label><input type="password" id="lkNew" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div><label class="f">再輸入一次</label><input type="password" id="lkNew2" inputmode="numeric" maxlength="6" autocomplete="off"></div>
+      <div><label class="f">自動上鎖</label><select id="lkAuto">${[[0,'只有重新開啟時'],[1,'離開 1 分鐘後'],[5,'離開 5 分鐘後'],[15,'離開 15 分鐘後']].map(([v,n])=>`<option value="${v}" ${(c?c.auto:5)===v?'selected':''}>${n}</option>`).join('')}</select></div></div>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="primary" onclick="lockSave()">${c?'更改密碼／設定':'開啟 App 鎖'}</button>${c?`<button onclick="lockNow()">🔒 立即上鎖</button><button class="danger" onclick="lockOff()">關閉 App 鎖</button>`:''}</div></div>`; }
+function lockSave(){ const c=lockCfg(), pin=$('#lkNew').value, pin2=$('#lkNew2').value, auto=Number($('#lkAuto').value)||0;
+  if(c){ const old=$('#lkOld').value; if(lockHash(old,c.salt)!==c.h){ alert('目前密碼不對'); return; } if(!pin&&!pin2){ try{ localStorage.setItem(LOCK_KEY,JSON.stringify(Object.assign({},c,{auto}))); }catch(e){} renderSettings(); flash('自動上鎖設定好了 ✦'); return; } }
+  if(!/^\d{4,6}$/.test(pin)){ alert('密碼要是 4～6 位數字'); return; } if(pin!==pin2){ alert('兩次輸入的密碼不一樣'); return; }
+  const salt=Math.random().toString(36).slice(2,10); try{ localStorage.setItem(LOCK_KEY,JSON.stringify({salt,h:lockHash(pin,salt),auto})); }catch(e){ alert('這個瀏覽器不能儲存（可能是無痕視窗），App 鎖沒有開啟'); return; }
+  renderSettings(); flash('App 鎖開啟了 🔒　請記住密碼'); }
+function lockOff(){ const c=lockCfg(); if(!c) return; const old=$('#lkOld').value; if(lockHash(old,c.salt)!==c.h){ alert('請先在「目前密碼」填對密碼'); return; } if(!confirm('確定關閉 App 鎖嗎？')) return; try{ localStorage.removeItem(LOCK_KEY); }catch(e){} renderSettings(); flash('App 鎖已關閉'); }
+if(lockCfg()) showLock();
+
+/* ---------- 列印／存成 PDF ---------- */
+function printPage(title){ const h=document.createElement('div'); h.className='printhead'; h.innerHTML=`<b>記帳幫手・${esc(title||'報表')}</b><span>列印日期 ${fmtFull(today())}</span>`; const a=$('#app'); a.insertBefore(h,a.firstChild);
+  const done=()=>{ h.remove(); window.removeEventListener('afterprint',done); }; window.addEventListener('afterprint',done); setTimeout(done,60000);
+  try{ window.print(); }catch(e){ done(); flash('這裡不能直接列印，請用瀏覽器選單的「列印」'); } }
+
+/* ---------- 匯出繳費日到手機行事曆（.ics） ---------- */
+function icsEsc(t){ return String(t).replace(/\\/g,'\\\\').replace(/;/g,'\;').replace(/,/g,'\\,').replace(/\r?\n/g,'\\n'); }
+function icsBuild(o){ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Casevora Ledgers//ZH','CALSCALE:GREGORIAN','X-WR-CALNAME:記帳幫手繳費提醒'], t=today(), stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,''); let n=0;
+  const ymd=d=>d.replace(/-/g,''), nextDay=d=>ymd(addDays(d,1));
+  for(let i=0;i<o.months;i++){ const M=ymAdd(t.slice(0,7),i);
+    monthEvents(M).forEach(e=>{ if(e.type==='goal'||e.ot||e.date<t) return; const bill=e.type==='bill'&&['wait','today','late'].includes(e.st), inc=e.type==='income'&&e.st!=='got'&&e.k; if(!bill&&!inc) return;
+      const title=(bill?'繳 ':'收 ')+e.name+(o.amount?` ${money(e.amt)}`:'');
+      lines.push('BEGIN:VEVENT',`UID:${(e.k||e.name).replace(/[^\w-]/g,'')}-${e.date}@casevora`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd(e.date)}`,`DTEND;VALUE=DATE:${nextDay(e.date)}`,`SUMMARY:${icsEsc(title)}`);
+      if(o.alarm!=='none') lines.push('BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${icsEsc(title)}`,o.alarm==='prev'?'TRIGGER:-PT15H':'TRIGGER:PT9H','END:VALARM');
+      lines.push('END:VEVENT'); n++; }); }
+  lines.push('END:VCALENDAR'); return {text:lines.join('\r\n')+'\r\n',n}; }
+function icsModal(){ const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="box"><h2 style="margin:0 0 6px;font-size:calc(18px*var(--fs))">📆 匯出到手機行事曆（.ics）</h2><div class="small muted" style="margin-bottom:8px">把還沒繳的帳單、還沒收的收入，變成行事曆裡的整天事件，讓手機行事曆準時提醒你。</div>
+    <div class="grid"><div><label class="f">匯出未來幾個月</label><select id="icM">${[1,3,6,12].map(v=>`<option value="${v}" ${v===3?'selected':''}>${v} 個月</option>`).join('')}</select></div>
+      <div><label class="f">提醒</label><select id="icA"><option value="prev">前一天早上 9 點</option><option value="same">當天早上 9 點</option><option value="none">不提醒（只放事件）</option></select></div></div>
+    <label class="small" style="display:block;margin-top:8px"><input type="checkbox" id="icAmt"> 事件標題也寫上金額</label>
+    <div class="notice small" style="margin-top:8px">⚠️ 匯入手機行事曆後，如果那個行事曆有同步到 Google 或 iCloud，項目名稱（和金額，如果你勾了）就會存在他們的雲端。介意的話請不要勾金額。<br>這是<b>匯出當下的快照</b>：之後繳了、改了，行事曆不會自動更新，需要時請重新匯出（重複匯入同一個月份，多數行事曆會自動合併同一筆）。</div>
+    <div class="row" style="margin-top:10px"><button id="icNo">取消</button><button class="primary" id="icOk">下載 .ics 檔</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('#icNo').onclick=()=>m.remove();
+  m.querySelector('#icOk').onclick=()=>{ const r=icsBuild({months:Number(m.querySelector('#icM').value),alarm:m.querySelector('#icA').value,amount:m.querySelector('#icAmt').checked}); if(!r.n){ alert('這段期間沒有還沒繳的帳單或還沒收的收入'); return; } download(r.text,'casevora-bills.ics','text/calendar'); m.remove(); flash(`已下載 ${r.n} 個事件 ✦　打開下載的檔案就能加入行事曆`); }; }
 
 /* ---------- 安裝成手機 App（PWA） ---------- */
 let BIP=null; window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); BIP=e; if(page==='settings') renderSettings(); });
