@@ -665,7 +665,7 @@ function download(content,name,type){const a=document.createElement('a');a.href=
 
 /* ---------- 資料 ---------- */
 let R=loadR(), S=loadS();
-function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans',fs:1},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[],simSnap:[]};}
+function defaultS(){return {rules:[],people:[],catIcons:{},bg:{url:'',mode:'both'},recentN:10,accounts:JSON.parse(JSON.stringify(DEF_ACCTS)),acctInitDone:false,debts:[],goals:[],recurring:[],recurDone:{},recurMove:{},att:{},payslips:{},ot:{bases:[],days:[],paid:{},allow:[],bonusFrom:''},phrases:['吃飯','平日加班','休息加班'],lastBackup:'',budget:{living:0,cats:{}},plans:[],look:{theme:'banana',font:'sans',fs:1},recurAmt:{},livMonth:{},otEst:{},sim:{},simSaved:[],simSnap:[],fx:{rates:{},upd:'',hold:[]}};}
 function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stringify(DEF_ACCTS));
   s.accounts=s.accounts.filter(a=>a&&/^[\w-]{1,40}$/.test(String(a.id))&&String(a.name||'').trim()).map(a=>({id:String(a.id),name:String(a.name).trim().slice(0,20),icon:typeof a.icon==='string'?a.icon.slice(0,8):'💳',init:Number.isFinite(Number(a.init))?Number(a.init):0,dueDay:dayOk(a.dueDay),atype:ACCT_TYPES[a.atype]?a.atype:defType(a.id)})); if(!s.accounts.some(a=>a&&a.id==='cash')) s.accounts.unshift({id:'cash',name:'現金',icon:'💵',init:0,dueDay:0});
   s.accounts.forEach(a=>{ if(a.name==='薪轉帳戶'){ a.name='薪資帳戶'; } else if(/領|轉|加值|\+值/.test(a.name)){ a.name=a.name.replace(/領|轉|加值|\+值/g,'')||'帳戶'; } });
@@ -702,6 +702,8 @@ function fixS(s){ if(!Array.isArray(s.accounts)) s.accounts=JSON.parse(JSON.stri
   if(!Array.isArray(s.goals)) s.goals=[];
   s.goals=s.goals.filter(g=>g&&/^[\w-]{1,40}$/.test(String(g.id))&&String(g.name||'').trim()).map(g=>({id:String(g.id),name:String(g.name).trim().slice(0,20),target:Number(g.target)>0?Number(g.target):0,
     mode:g.mode==='acct'?'acct':'manual',acct:/^[\w-]{1,40}$/.test(String(g.acct||''))?String(g.acct):'',deadline:/^\d{4}-\d{2}-\d{2}$/.test(String(g.deadline||''))?g.deadline:'',done:g.done===true,doneAt:/^\d{4}-\d{2}-\d{2}$/.test(String(g.doneAt||''))?g.doneAt:''}));
+  { const f=s.fx&&typeof s.fx==='object'?s.fx:{}, rt={}; Object.entries(f.rates&&typeof f.rates==='object'?f.rates:{}).forEach(([k,v])=>{ if(/^[A-Z]{3}$/.test(k)&&Number(v)>0&&Number(v)<100000) rt[k]=Number(v); });
+    s.fx={rates:rt,upd:/^\d{4}-\d{2}-\d{2}$/.test(String(f.upd||''))?f.upd:'',hold:(Array.isArray(f.hold)?f.hold:[]).filter(h=>h&&/^[\w-]{1,40}$/.test(String(h.id))&&/^[A-Z]{3}$/.test(String(h.cur))).slice(0,100).map(h=>({id:String(h.id),cur:String(h.cur),amt:Number.isFinite(Number(h.amt))?Number(h.amt):0,name:String(h.name||'').trim().slice(0,20),cost:Number(h.cost)>0?Number(h.cost):0,date:/^\d{4}-\d{2}-\d{2}$/.test(String(h.date||''))?h.date:''}))}; }
   return s; }
 function dayOk(v){const n=Math.floor(Number(v));return n>=1&&n<=31?n:0;}
 function loadR(){try{const a=JSON.parse(localStorage.getItem(KEY_R));return Array.isArray(a)?a:[];}catch(e){return [];}}
@@ -1370,7 +1372,7 @@ function renderAccounts(){
   page='accounts'; nav(); const b=balances(), total=S.accounts.reduce((s,a)=>s+b[a.id],0);
   const nw=netWorth(), li=(l)=>l.length?l.map(([k,v])=>`<div class="bs"><span>${esc(k)}</span><span>${money(v)}</span></div>`).join(''):'<div class="bs muted"><span>沒有</span><span></span></div>';
   $('#app').innerHTML=`${pageAdd('新增帳戶','naNew')}<div class="card"><h2>📊 資產負債表</h2>
-     <div class="dayh"><span>資產</span></div>${li(nw.assetList)}<div class="bs sum"><span>總資產</span><span style="color:var(--ok)">${money(nw.assets)}</span></div>
+     <div class="dayh"><span>資產</span></div>${li(nw.assetList)}<div class="bs sum"><span>總資產</span><span style="color:var(--ok)">${money(nw.assets)}</span></div>${S.fx.hold.length&&!S.fx.hold.some(h=>!fxRate(h.cur))?`<div class="small muted" style="margin:6px 0"><a href="#" onclick="go('savings');return false">💱 另有外幣存款</a>折合台幣約 ${money(fxTotal())}（參考匯率，不含在上面的總資產和淨資產）</div>`:''}
      <div class="dayh"><span>負債</span></div>${li(nw.liabList)}<div class="bs sum"><span>總負債</span><span style="color:var(--bad)">${money(nw.liab)}</span></div>
      <div class="bs sum" style="font-size:calc(17px*var(--fs))"><span>淨資產</span><span style="color:${nw.net<0?'var(--bad)':'var(--ok)'}">${bm(nw.net)}</span></div>
      <div class="dayh" style="margin-top:14px"><span>每月淨資產變化（月底）</span></div>${nwChart(12)}
@@ -1628,13 +1630,68 @@ function readGoalForm(pre,selfId){
   if(mode==='acct'&&!acctById(acct)){alert('請選擇要綁定的帳戶');return null;}
   return {name,target:tg,mode,acct:mode==='acct'?acct:'',deadline:dl||''};
 }
+/* ---------- 外幣存款：匯率手動填（也可上網更新），折合台幣只是參考，不進月結表和淨資產歷史 ---------- */
+const FXC={USD:['🇺🇸','美元'],JPY:['🇯🇵','日圓'],EUR:['🇪🇺','歐元'],CNY:['🇨🇳','人民幣'],HKD:['🇭🇰','港幣'],GBP:['🇬🇧','英鎊'],KRW:['🇰🇷','韓元'],AUD:['🇦🇺','澳幣'],SGD:['🇸🇬','新加坡幣'],THB:['🇹🇭','泰銖'],CAD:['🇨🇦','加幣'],NZD:['🇳🇿','紐幣']};
+const fxName=c=>FXC[c]?`${FXC[c][0]} ${FXC[c][1]}（${c}）`:c;
+const fxNum=(n,c)=>Number(n).toLocaleString('en-US',{maximumFractionDigits:c==='JPY'||c==='KRW'?0:2});
+function fxRate(c){ return Number(S.fx.rates[c])||0; }
+function fxTwd(h){ return Math.round(h.amt*fxRate(h.cur)); }
+function fxTotal(){ return S.fx.hold.reduce((a,h)=>a+fxTwd(h),0); }
+function fxCurOpts(sel){ return Object.keys(FXC).map(c=>`<option value="${c}" ${c===sel?'selected':''}>${fxName(c)}</option>`).join(''); }
+function fxRow(h){ const r=fxRate(h.cur), v=fxTwd(h), pl=r&&h.cost>0?v-h.cost:null;
+  return `<div class="acc"><div class="ic">${FXC[h.cur]?FXC[h.cur][0]:'💱'}</div><div class="mid"><div style="font-weight:700">${esc(h.name||fxName(h.cur))}</div><div class="small muted">${h.cur} ${fxNum(h.amt,h.cur)}${r?`・匯率 ${r}`:''}${h.cost>0?`・成本 ${money(h.cost)}`:''}</div></div>
+    <div class="bal">${r?'≈ '+money(v):'<span class="small muted">請先填匯率</span>'}${pl!==null?`<div class="small" style="color:${pl>=0?'var(--ok)':'var(--bad)'}">${pl>=0?'賺':'賠'} ${money(Math.abs(pl))}（${h.cost?Math.round(pl/h.cost*1000)/10:0}%）</div>`:''}</div>
+    <div class="ops"><button onclick="editFx('${h.id}')">修改</button>${moreDel(`delFx('${h.id}')`)}</div></div>`; }
+function fxCard(){ const hs=S.fx.hold, tot=fxTotal(), used=[...new Set(['USD','JPY',...hs.map(h=>h.cur)])];
+  const miss=hs.some(h=>!fxRate(h.cur));
+  return `<div class="card"><div class="row"><h2 style="margin:0">💱 外幣存款（折合台幣）</h2></div>
+    <div class="small muted" style="margin:4px 0 8px">美元、日圓等外幣存款。匯率自己填，或按「上網更新匯率」；折合台幣<b>只是參考</b>（以銀行實際牌告為準），不會算進月結表。</div>
+    ${hs.length?`<div class="stats" style="margin-bottom:8px"><div class="stat"><div class="n">${miss?'—':bmS(tot)}</div><div class="l">外幣折合台幣${S.fx.upd?`（匯率 ${fmtMD(S.fx.upd)} 更新）`:''}</div></div></div>${hs.map(fxRow).join('')}`:'<div class="muted small">還沒有外幣存款。按右上角「＋ 新增外幣」，例如「玉山美金帳戶 USD 1,000」。</div>'}
+    <details id="fxNew" style="margin-top:10px"><summary><b>➕ 新增外幣存款</b></summary><div class="grid" style="margin-top:8px">
+      <div><label class="f">幣別</label><select id="fxCur">${fxCurOpts('USD')}</select></div>
+      <div><label class="f">金額（外幣）</label><input type="number" id="fxAmt" inputmode="decimal" placeholder="例如：1000"></div>
+      <div><label class="f">名稱（可不填）</label><input type="text" id="fxNm" maxlength="20" placeholder="例如：玉山美金帳戶"></div>
+      <div><label class="f">花了多少台幣買的（可不填，算賺賠用）</label><input type="number" id="fxCost" inputmode="decimal" placeholder="例如：32000"></div>
+      <div><label class="f">台幣從哪個帳戶扣？（可不填）</label><select id="fxAcct"><option value="">不扣（只是記錄）</option>${S.accounts.filter(a=>a.atype!=='card').map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></div></div>
+      <div class="muted small" style="margin:6px 0">有選帳戶又填了台幣成本，會記一筆「換匯」讓那個帳戶少掉這些錢（不算支出）。</div>
+      <button class="primary" onclick="addFx()">新增</button></details>
+    <details style="margin-top:8px"><summary><b>📈 匯率（1 單位外幣＝多少台幣）</b></summary><div class="grid" style="margin-top:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${used.map(c=>`<div><label class="f">${fxName(c)}</label><input type="number" inputmode="decimal" step="any" value="${fxRate(c)||''}" placeholder="${c==='JPY'?'例如：0.21':'例如：32'}" onchange="setFxRate('${c}',this.value)"></div>`).join('')}</div>
+      <div class="row" style="margin-top:8px"><button onclick="fxFetch()">🌐 上網更新匯率</button><span class="small muted" id="fxMsg">${S.fx.upd?`上次更新：${fmtFull(S.fx.upd)}`:'還沒更新過'}</span></div>
+      <div class="muted small" style="margin-top:6px">⚠️ 上網更新只會向公開匯率網站取一份匯率表，不會傳你的任何資料；抓不到時請手動填。匯率是市場中價，跟銀行買賣價不同。</div></details>
+    <details style="margin-top:8px"><summary><b>🔁 換算小工具</b></summary><div class="row" style="margin-top:8px;flex-wrap:wrap"><input type="number" id="cvAmt" inputmode="decimal" placeholder="金額" style="width:130px" oninput="fxConv()"><select id="cvCur" style="width:auto" onchange="fxConv()">${fxCurOpts('USD')}</select><select id="cvDir" style="width:auto" onchange="fxConv()"><option value="toTwd">換成台幣</option><option value="fromTwd">這些台幣可換多少外幣</option></select></div><div id="cvOut" style="margin-top:8px;font-weight:700"></div></details></div>`; }
+function fxConv(){ const a=Number($('#cvAmt').value), c=$('#cvCur').value, d=$('#cvDir').value, r=fxRate(c), o=$('#cvOut'); if(!(a>=0)||$('#cvAmt').value===''){ o.textContent=''; return; } if(!r){ o.textContent=`請先在上面「匯率」填 ${c} 的匯率`; return; }
+  o.textContent=d==='toTwd'?`${fxNum(a,c)} ${c} ≈ ${money(Math.round(a*r))}`:`${money(a)} ≈ ${fxNum(a/r,c)} ${c}`; }
+function setFxRate(c,v){ const n=Number(v); if(!(n>0)){ delete S.fx.rates[c]; } else S.fx.rates[c]=n; persist(); renderSavings(); }
+async function fxFetch(){ const msg=$('#fxMsg'); const say=t=>{ if(msg) msg.textContent=t; };
+  say('更新中…'); const urls=['https://open.er-api.com/v6/latest/TWD','https://api.frankfurter.app/latest?from=TWD']; let rates=null;
+  for(const u of urls){ try{ const ac=new AbortController(), t=setTimeout(()=>ac.abort(),8000); const r=await fetch(u,{signal:ac.signal,cache:'no-store'}); clearTimeout(t); if(!r.ok) continue; const j=await r.json(); if(j&&j.rates&&typeof j.rates==='object'){ rates=j.rates; break; } }catch(e){} }
+  if(!rates){ say('抓不到匯率（可能沒網路，或這個環境不允許）。請手動填。'); return; }
+  const used=new Set(['USD','JPY',...S.fx.hold.map(h=>h.cur)]); let n=0; used.forEach(c=>{ const v=Number(rates[c]); if(v>0){ S.fx.rates[c]=Math.round(1/v*10000)/10000; n++; } });
+  if(!n){ say('抓到了但沒有你要的幣別，請手動填。'); return; } S.fx.upd=today(); persist(); renderSavings(); flash(`匯率更新好了 ✦（${n} 種）`); }
+function addFx(){ const cur=$('#fxCur').value, amt=Number($('#fxAmt').value), cost=Number($('#fxCost').value)||0, acct=$('#fxAcct').value, nm=$('#fxNm').value.trim();
+  if(!(amt>0)){ alert('請填外幣金額（大於 0）'); return; } if(cost<0){ alert('台幣成本不能是負的'); return; }
+  const o=JSON.stringify(S), oR=JSON.stringify(R); S.fx.hold.push({id:newId(),cur,amt,name:nm,cost,date:today()});
+  if(acct&&cost>0&&acctById(acct)) R.push({id:newId(),type:'adjust',amount:cost,item:`換匯：買${cur}${nm?'（'+nm+'）':''}`,category:'校正',date:today(),who:'',icon:'',acct,sign:-1,createdAt:new Date().toISOString()});
+  if(!persist()){ S=JSON.parse(o); R=JSON.parse(oR); return; } renderSavings(); flash(`已新增 ${cur} ${fxNum(amt,cur)} ✦${fxRate(cur)?'':'　記得填匯率'}`); }
+function editFx(id){ const h=S.fx.hold.find(x=>x.id===id); if(!h) return; const m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="box"><h2 style="margin:0 0 10px;font-size:calc(17px*var(--fs))">修改外幣存款</h2><div class="grid">
+    <div><label class="f">幣別</label><select id="efCur">${fxCurOpts(h.cur)}</select></div><div><label class="f">金額（外幣）</label><input type="number" id="efAmt" inputmode="decimal" value="${h.amt}"></div>
+    <div><label class="f">名稱</label><input type="text" id="efNm" maxlength="20" value="${esc(h.name)}"></div><div><label class="f">台幣成本（可不填）</label><input type="number" id="efCost" inputmode="decimal" value="${h.cost||''}"></div></div>
+    <div class="muted small" style="margin-top:6px">這裡只改記錄，不會動帳戶餘額。賣掉換回台幣的話，請改外幣金額，再用帳戶的「校正餘額」把台幣補回去。</div>
+    <div class="row" style="margin-top:10px"><button class="danger" id="efDel">刪除</button><span class="spacer"></span><button id="efNo">取消</button><button class="primary" id="efOk">儲存</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('#efNo').onclick=()=>m.remove(); m.querySelector('#efDel').onclick=()=>{ m.remove(); delFx(id); };
+  m.querySelector('#efOk').onclick=()=>{ const amt=Number(m.querySelector('#efAmt').value); if(!(amt>0)){ alert('請填外幣金額（大於 0）'); return; } const o=JSON.stringify(S);
+    h.cur=m.querySelector('#efCur').value; h.amt=amt; h.name=m.querySelector('#efNm').value.trim(); h.cost=Math.max(0,Number(m.querySelector('#efCost').value)||0);
+    if(!persist()){ S=JSON.parse(o); return; } m.remove(); renderSavings(); flash('已儲存 ✦'); }; }
+function delFx(id){ const h=S.fx.hold.find(x=>x.id===id); if(!h) return; if(!confirm(`確定刪除「${h.name||fxName(h.cur)}」這筆外幣存款記錄嗎？\n（不會動帳戶裡的錢）`)) return; const o=JSON.stringify(S); S.fx.hold=S.fx.hold.filter(x=>x.id!==id); if(!persist()){ S=JSON.parse(o); return; } renderSavings(); flash('已刪除'); }
 function renderSavings(){
   page='savings'; nav(); const b=balances(), act=S.goals.filter(g=>!g.done), dn=S.goals.filter(g=>g.done);
   const total=act.reduce((s,g)=>s+goalSaved(g,b),0);
-  $('#app').innerHTML=`${pageAdd('新增目標','ngNew')}<div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
+  $('#app').innerHTML=`<div class="pagebar" style="gap:8px"><button onclick="jumpNew('fxNew')">＋ 新增外幣</button><button class="primary" onclick="jumpNew('ngNew')">＋ 新增目標</button></div><div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
    <div class="card"><h2>🎯 儲蓄目標</h2>${act.length?act.map(g=>goalRow(g,b)).join(''):'<div class="muted small">還沒有目標。在下面新增一個吧 ✦</div>'}
     <details id="ngNew" style="margin-top:10px"><summary>➕ 新增目標</summary><div style="margin-top:8px">${goalFormHTML('ng')}</div><button class="primary" style="margin-top:10px" onclick="addGoal()">新增</button></details>
     <div class="muted small" style="margin-top:8px">「自己標記」：在首頁打「旅遊基金存5000」或「旅遊基金存到台新5000」，進度會增加，但<b>帳戶餘額不變、不算支出</b>。花錢照平常記帳就好，不會扣目標。<br>「綁定帳戶」：用轉帳存錢，例如「台新轉儲蓄專戶5000」。</div></div>
+   ${fxCard()}
    ${dn.length?`<div class="card"><details><summary>✅ 已完成（${dn.length}）</summary>${dn.map(g=>goalRow(g,b)).join('')}</details></div>`:''}`;
 }
 function addGoal(){ const f=readGoalForm('ng',null); if(!f) return; const o=JSON.stringify(S);
@@ -2241,11 +2298,13 @@ const GUIDES={
  savings:{t:'儲蓄使用說明',steps:()=>[
   gStep(1,'新增目標',gC(gR(`${gIn('名稱：旅遊基金')}${gIn('目標 30000')}`)+gR(`${gIn('期限 2027/6/30')}${gB('新增',{pr:1,hl:1,n:1})}`),'➕ 新增目標'),
    `<p>按右上角「＋ 新增目標」填名稱、目標金額、期限（可不填），按「新增」${gN(1)}。刪除收在每個目標右邊的「⋯」裡。名稱可以有數字，例如「存滿13000」。</p>`),
-  gStep(2,'自己標記：存了就打一句',gC(gR(`${gIn('旅遊基金存5000',1)}${gB('記',{pr:1,n:1})}`)),
+  gStep(2,'💱 外幣存款（美元、日圓…）',gC(gR(`<span>🇺🇸</span><b style="flex:1">玉山美金</b><b>≈ $32,500</b>`)+gR(`<span class="gx-s" style="flex:1">USD 1,000・匯率 32.5</span><span class="gx-s" style="color:var(--ok)">賺 $500</span>`)+gR(`${gB('🌐 上網更新匯率',{n:1})}${gB('＋ 新增外幣',{pr:1,n:2})}`),'💱 外幣存款'),
+   `<p>有美元、日圓等外幣存款，按右上角「＋ 新增外幣」${gN(2)}，選幣別、填外幣金額；名稱、台幣成本可不填（填了會算賺賠）。</p><ul><li><b>匯率</b>：「📈 匯率」裡自己填「1 單位外幣＝多少台幣」（日圓約 0.2 這種小數），或按「🌐 上網更新匯率」${gN(1)}。</li><li><b>🔁 換算小工具</b>：輸入金額，馬上看外幣換台幣、或台幣可換多少外幣。</li><li>新增時如果選了「台幣從哪個帳戶扣」，會記一筆「換匯」讓那個帳戶少掉台幣成本（不算支出）。</li></ul><p class="small muted">⚠️ 折合台幣只是參考，用市場中價；實際以銀行牌告買賣價為準。外幣<b>不算進</b>月結表和淨資產，只在「帳戶」資產負債表下面註明。上網更新只會取一份公開匯率表，不會傳你的資料。</p>`),
+  gStep(3,'自己標記：存了就打一句',gC(gR(`${gIn('旅遊基金存5000',1)}${gB('記',{pr:1,n:1})}`)),
    `<p>在首頁打「旅遊基金存5000」${gN(1)}，進度就會增加。</p><p>這種方式<b>帳戶餘額不變、不算支出</b>，只是幫你記「這些錢是要存的」。</p>`),
-  gStep(3,'綁定帳戶：有專門的存錢帳戶',gC(gR(`${gIn('台新轉儲蓄專戶5000',1)}${gB('記',{pr:1,n:1})}`)),
+  gStep(4,'綁定帳戶：有專門的存錢帳戶',gC(gR(`${gIn('台新轉儲蓄專戶5000',1)}${gB('記',{pr:1,n:1})}`)),
    `<p>目標選「綁定帳戶」時，那個帳戶的餘額就是存了多少。用轉帳存錢${gN(1)}，例如「台新轉儲蓄專戶5000」。</p>`),
-  gStep(4,'看進度',gC(gR(`<b style="flex:1">旅遊基金</b><b>$12,000 / $30,000</b>`)+`<div class="prog" style="margin:0"><i style="width:40%"></i></div>`+gR(`<span class="gx-s">還要 $18,000・每月約 $2,571</span>`)),
+  gStep(5,'看進度',gC(gR(`<b style="flex:1">旅遊基金</b><b>$12,000 / $30,000</b>`)+`<div class="prog" style="margin:0"><i style="width:40%"></i></div>`+gR(`<span class="gx-s">還要 $18,000・每月約 $2,571</span>`)),
    `<p>會顯示存了多少、還差多少、照期限每個月要存多少。達成後可以按「完成」收起來。</p>`)]},
  sim:{t:'情境模擬使用說明',steps:()=>[
   gStep(1,'設定情境',gC(gR(`<span class="gx-s" style="flex:1">每月多存</span>${gIn('2000',1)}`)+gR(`<span class="gx-s" style="flex:1">提前還</span>${gIn('元大 ▾')}${gIn('30000')}`)+gR(`<span class="gx-s" style="flex:1">🛵 買機車</span>${gIn('2027-05')}${gIn('70000')}`)),
