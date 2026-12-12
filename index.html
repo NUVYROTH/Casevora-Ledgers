@@ -2572,7 +2572,7 @@ function balModal(){ const b=balances(), m=document.createElement('div'); m.clas
     S.acctInitDone=true; if(!persist()){ S=JSON.parse(o); return; } m.remove(); rerender(); if(page==='accounts') renderAccounts(); flash('餘額設定好了 ✦'); }; }
 /* ---------- 生活費預算 ---------- */
 const LIVING=['餐飲','飲料','交通','生活用品','購物','服飾','3C用品','娛樂','醫療','寵物','禮物','育兒','其他'];
-function livingSpent(ym){ return live().filter(r=>r.date.startsWith(ym)&&r.type==='expense'&&LIVING.includes(r.category)).reduce((a,r)=>a+r.amount,0); }
+function livingSpent(ym){ /* 只算隨手記的日常花費；固定收支（r.recur）按「已繳」記下的帳已經在固定支出那一列，不能再算一次 */ return live().filter(r=>r.date.startsWith(ym)&&r.type==='expense'&&!r.recur&&LIVING.includes(r.category)).reduce((a,r)=>a+r.amount,0); }
 function cashOnHand(){ const b=balances(); return S.accounts.filter(a=>a.atype==='cash').reduce((s,a)=>s+Math.max(0,b[a.id]||0),0); }
 function monthFlow(ym){ let inn=0,out=0; live().filter(r=>r.date.startsWith(ym)).forEach(r=>{
     if(r.type==='income') inn+=r.amount; else if(r.type==='expense') out+=r.amount;
@@ -2863,7 +2863,7 @@ function ledgerTable(start,n){ const cur=today().slice(0,7), months=[...Array(n)
     <div class="small muted" style="margin-top:8px">
       <b>點一下格子可以改數字</b>；<b>點兩下</b>切換已繳／未繳（已收到／未收到）。<span class="fillchip">✓ 填滿顏色</span>＝已繳或已收到，<span style="color:var(--muted);font-style:italic">淡色斜體＝預計</span>。餘額＝這個月收入 − 支出。<br>
       <b>存款</b>：過去的月份＝月底實際有多少（全部帳戶）；本月＝現在實際有多少，加減這個月還沒發生的；之後的月份＝前一個月存款＋這個月餘額。<br>
-      <b>現金／銀行</b>：過去是月底的實際金額，本月是<b>現在</b>的實際金額。生活費：過去用實際花費，本月和之後用預算（實際花更多就用實際）。</div>`; }
+      <b>現金／銀行</b>：過去是月底的實際金額，本月是<b>現在</b>的實際金額。生活費：只算你<b>隨手記的日常花費</b>（固定收支裡的項目已經在上面各自一列，不會重複算在生活費裡）；過去用實際花費，本月和之後用預算（實際花更多就用實際）。</div>`; }
 
 /* ---------- 月結表：點一下修改、點兩下切換已繳 ---------- */
 let LEDC=[], LEDT=null;
