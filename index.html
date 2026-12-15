@@ -508,8 +508,10 @@ nav i.ni,.helpbtn i.ni{display:inline-flex;width:34px;align-items:center;justify
 .helpbtn i.hli{display:inline-flex;width:28px;height:28px;border-radius:9px;background:#e0f5ef;align-items:center;justify-content:center}
 .helpbtn i.hli::before{content:'';width:18px;height:18px;background:#0f9d76;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E") center/contain no-repeat}
 @media (min-width:900px){.kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}.kpis.k5 .kpi{padding:12px 12px}.kpis.k5 .kpi .v{font-size:calc(clamp(17px,1.55vw,23px)*var(--fs));padding-right:38px}.kpis.k5 .kpi .i{width:38px;height:38px;font-size:calc(22px*var(--fs));top:8px;right:8px}.kpis.k5 .kpi .s{font-size:calc(13px*var(--fs))}}
-@media (max-width:899px){.kpis.k5 .kpi:nth-child(3){grid-column:1/-1}.kpis.k5.nobal .kpi:nth-child(3){grid-column:auto}}
-/* 這台裝置選了「隱藏本月結餘（預計）」時，剩下四張小卡排整齊 */
+/* 首頁六張小卡：本月結餘（預計）右邊多一張「實際結餘」；手機兩張並排，電腦寬螢幕一排六張 */
+@media (min-width:900px){html:not(.bigtext) .kpis.k5.k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:1200px){html:not(.bigtext) .kpis.k5.k6{grid-template-columns:repeat(6,minmax(0,1fr))}}
+/* 這台裝置選了隱藏「本月結餘（預計）」和「實際結餘」時，剩下四張小卡排整齊 */
 @media (min-width:900px){html:not(.bigtext) .kpis.k5.nobal{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:601px){.sheetsum.nobal{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .fxbar{display:flex;height:16px;border-radius:999px;overflow:hidden;background:var(--line);gap:2px}.fxbar i{display:block;height:100%}
@@ -1139,10 +1141,11 @@ function renderHome(){
   const cntM=k=>rowsM.filter(b=>b.st===k).length, needM=rowsM.filter(b=>b.st!=='moved'&&b.st!=='skip').length, doneM=cntM('done'), pct=needM?Math.round(doneM/needM*100):0;
   const lateOld=late.slice().sort((a,b)=>a.due.localeCompare(b.due)).slice(0,4);
   $('#app').innerHTML=`<div class="dash">
-   <div class="kpis k5 o5${hideBal()?' nobal':''}">
+   <div class="kpis k5 o5${hideBal()?' nobal':' k6'}">
     ${kpi('本月收入',bmS(t.i),`${pctChg(t.i,pt.i,true)}・點看明細${(()=>{ const g=salaryGap(ym); return g&&g.recs.length?(g.over?`<br><b style="color:var(--bad)">⚠️ 薪水記了 ${money(g.got)}，預計實領 ${money(g.net)}</b>`:`<br>薪水是實領（已扣勞健保等）`):''; })()}`,'💰','var(--ok)','var(--ok-soft)',money(t.i),'',"kpiShow('in')")}
     ${kpi('本月支出',bmS(t.o),`${pctChg(t.o,pt.o,false)}・點看明細`,'💸','var(--bad)','var(--bad-soft)',money(t.o),'',"kpiShow('out')")}
     ${hideBal()?'':(()=>{ const PL=monthPlan(ym), act=t.i-t.o, v=PL.save, rate=PL.inc>0?Math.round(v/PL.inc*100)+'%':'—'; return kpi('本月結餘（預計）',bmS(v),`預計收入 − 固定支出 − 平常花費・儲蓄率 ${rate}<br>目前實際（已收 − 已花）${bm(act)}・點看怎麼算`,'🐷',v<0?'var(--bad)':'var(--brand)',v<0?'var(--bad-soft)':'var(--brand-soft)',bm(v),'',"kpiShow('bal')"); })()}
+    ${hideBal()?'':(()=>{ const pv=monthTotals(prevYM(ym)), a=pv.b+t.i-t.o; return kpi('實際結餘',bmS(a),`上月結餘 ${bm(pv.b)} ＋ 本月收入 ${bm(t.i)} − 本月已花 ${bm(t.o)}・點看怎麼算`,'💵',a<0?'var(--bad)':'#0f9d76',a<0?'var(--bad-soft)':'#e0f5ef',bm(a),'',"kpiShow('act')"); })()}
     ${kpi('還沒繳（含以前月份）',bmS(openSum),`${open.length} 筆・逾期 ${late.length} 筆・點看明細`,'🧾','#e0a100','#fff3d6',money(openSum),'',"kpiShow('open')")}
     ${kpi('淨資產',bmS(nw.net),`總資產 ${bm(nw.assets)}・總負債 ${bm(nw.liab)}`,'📈','var(--info)','#efe9fb',bm(nw.net),'',"kpiShow('nw')")}
    </div>
@@ -1906,7 +1909,7 @@ function hfCls(k,def){ return hfOpen(k,def)?'hf':'hf hfc'; }
 function foldT(el){ const w=el.closest('.hf'); if(!w) return; w.classList.toggle('hfc'); try{ localStorage.setItem('casevoraXiaozhang_hf_'+w.dataset.k,w.classList.contains('hfc')?'0':'1'); }catch(e){} }
 /* 「隱藏本月結餘（預計）」只記在這台裝置、這個瀏覽器（不放進共用的記帳資料），所以別人的裝置照樣看得到 */
 function hideBal(){ try{ return localStorage.getItem('casevoraXiaozhang_hideBal')==='1'; }catch(e){ return false; } }
-function setHideBal(on){ try{ localStorage.setItem('casevoraXiaozhang_hideBal',on?'1':'0'); }catch(e){ alert('這個瀏覽器不能記住這個設定'); return; } flash(on?'這台裝置已隱藏本月結餘 ✦':'這台裝置會顯示本月結餘 ✦'); }
+function setHideBal(on){ try{ localStorage.setItem('casevoraXiaozhang_hideBal',on?'1':'0'); }catch(e){ alert('這個瀏覽器不能記住這個設定'); return; } flash(on?'這台裝置已隱藏本月結餘和實際結餘 ✦':'這台裝置會顯示本月結餘和實際結餘 ✦'); }
 function foldBox(k,label,inner){ let open=false; try{ open=localStorage.getItem('casevoraXiaozhang_fold_'+k)==='1'; }catch(e){}
   return `<details class="fold" ${open?'open':''} ontoggle="try{localStorage.setItem('casevoraXiaozhang_fold_${k}',this.open?'1':'0')}catch(e){}"><summary><b>${label}</b><span class="small muted">（點這裡展開／收合）</span></summary><div style="margin-top:8px">${inner}</div></details>`; }
 function recurRowHTML(x,pay){ return `<div class="acc compact"><div class="mid"><div style="font-weight:700">${esc(x.name)} ${kindTag(x)}</div>
@@ -2327,7 +2330,7 @@ const GUIDES={
   gStep(5,'👛 我的錢：總共有多少',gC(`<div class="gx-s">現在總共有（身上＋銀行＋電子支付）</div><div style="font-size:calc(18px*var(--fs));font-weight:800">$23,050</div>`+gR(`<span class="gx-chip">💵 身上 $4,700</span><span class="gx-chip">🏦 銀行 $18,000</span>`)+gR(`<span class="gx-s">本月現金流：進 +$49,900・出 -$45,000</span>`)),
    `<ul><li><b>大字</b>：身上、銀行、電子支付全部加起來（不管從哪個帳戶付錢，總數都會跟著少；某個帳戶變負的，會用紅字顯示在下面）；有信用卡欠款會另外寫。</li><li>付款時注意「<b>從哪個帳戶</b>」：標示已繳預設是那筆固定收支設定的帳戶（例如薪資帳戶），如果你其實是用現金付，請在視窗裡改成現金。</li><li><b>本月現金流</b>：這個月進來多少（薪水、加班費）、出去多少（花費、還款），淨多少。</li><li>點「看每個帳戶」看每一個帳戶；跟實際不一樣就按「填／校正」。</li><li><b>手機版</b>：同樣的總數也放在首頁<b>最上面</b>（👛 現在身上有多少錢），不用捲到最下面；電腦版這張卡本來就在右邊上方。</li></ul>`),
   gStep(6,'看懂上面四張卡',gR(`${gK('本月收入','$52,000','var(--ok)')}${gK('本月支出','$18,300','var(--bad)')}`)+gR(`${gK('還沒繳','$5,838','#e0a100')}${gK('淨資產','$12萬','var(--info)')}`),
-   `<ul><li><b>本月結餘（預計）</b>：＝預計收入 − 固定支出（沒繳的也先扣）− 平常花費（隨手花，預算和實際取大的），跟月結表的本月餘額一樣；小字另外寫「目前實際」＝已記收入 − 已記支出。點小卡可以看算式，裡面會列出預計收入是哪幾項（獎金、加班費預估會標「預估」）；不是每個月都有的收入，按「逐項修改／這月不算」就不會算進這個月（同一個視窗下面可以恢復）。轉帳、存儲蓄、繳卡費、餘額校正都不算。你「身上的錢」是另一個數字，看「我的錢」或帳戶頁。</li><li><b>本月收入／支出</b>：這個月進來、花掉多少。點小卡看明細時，<b>同一個項目會合併</b>成一列（例如「午餐 3 筆 $345」），按一下展開每一筆，按該筆可以修改。收入算的是你<b>實際記下的</b>，薪水請記「實領」（扣掉勞健保、職福金後）。如果薪水記的比預計實領多，小卡會出現紅字提醒，點開可以一鍵改成實領。</li><li><b>還沒繳（含以前月份）</b>：所有到期還沒按「完成」的錢，包含以前月份漏掉的；只看這個月請看「📌 本月總覽」的「本月要繳」。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
+   `<ul><li><b>本月結餘（預計）</b>：＝預計收入 − 固定支出（沒繳的也先扣）− 平常花費（隨手花，預算和實際取大的），跟月結表的本月餘額一樣；小字另外寫「目前實際」＝已記收入 − 已記支出。點小卡可以看算式，裡面會列出預計收入是哪幾項（獎金、加班費預估會標「預估」）；不是每個月都有的收入，按「逐項修改／這月不算」就不會算進這個月（同一個視窗下面可以恢復）。轉帳、存儲蓄、繳卡費、餘額校正都不算。你「身上的錢」是另一個數字，看「我的錢」或帳戶頁。</li><li><b>實際結餘</b>（在本月結餘（預計）右邊）：＝上月結餘（上個月已記收入 − 已記支出，跟「上個月總結」一樣）＋ 本月已記收入（薪水等）− 本月到現在已記支出。全部照已經記的帳算，不估還沒發生的；點小卡可以看算式。</li><li>不想讓別人看到這兩個數字：到「🎨 外觀」最上面勾「隱藏「本月結餘（預計）」和「實際結餘」」，只有那台裝置會藏起來。</li><li><b>本月收入／支出</b>：這個月進來、花掉多少。點小卡看明細時，<b>同一個項目會合併</b>成一列（例如「午餐 3 筆 $345」），按一下展開每一筆，按該筆可以修改。收入算的是你<b>實際記下的</b>，薪水請記「實領」（扣掉勞健保、職福金後）。如果薪水記的比預計實領多，小卡會出現紅字提醒，點開可以一鍵改成實領。</li><li><b>還沒繳（含以前月份）</b>：所有到期還沒按「完成」的錢，包含以前月份漏掉的；只看這個月請看「📌 本月總覽」的「本月要繳」。</li><li><b>淨資產</b>：所有的錢 − 還欠的錢。</li></ul><p><b>每張卡都可以點</b>，會列出是哪些項目；「處理狀態」的已繳、逾期也可以點。</p><p>📌 <b>首頁下方的「本月總覽」</b>把待處理繳費、本月薪水／收入、負債、儲蓄目標放在同一張卡：收入前面的方框、負債的「本月完成」按一下，就是標示已收到／已繳，<b>和月結表是同一份資料</b>：這裡打勾月結表會跟著填色；在月結表取消勾選或延後，這裡也會顯示回「待繳」或「已延後」。處理完的繳費會收在「✅ 本月已處理」，按錯可以直接「改回未繳」。</p>`),
   gStep(7,'到期的錢：完成或延後',gC(gR(`<b style="flex:1">零卡</b>${gTag('逾期','late')}${gB('完成',{dk:1,hl:1,n:1})}${gB('延後',{rd:1,n:2})}`)),
    `<p>繳好了按「完成」${gN(1)}；這個月繳不出來按「延後」${gN(2)}，會挪到下個月。全部的到「🧾 繳費狀態」或「📅 行事曆」看。</p>`),
   gStep(8,'薪水、節金到了按「記好」',gC(gR(`<b style="flex:1">薪水</b>${gIn('48,237')}${gB('記好',{pr:1,hl:1,n:1})}`)+`<div class="gx-s" style="color:var(--brand-d);font-weight:700">已預扣 11月請假 $1,663</div>`,'💰 收入到期'),
@@ -2576,6 +2579,14 @@ function kpiShow(k){ const ym=today().slice(0,7), m=document.createElement('div'
       <div class="small muted" style="margin:8px 0">轉帳、存進儲蓄目標、信用卡繳款、餘額校正都不算。</div>
       <div class="notice small">👛 <b>身上的錢是另一回事</b>：所有帳戶現在合計 <b>${bm(cash)}</b>（以帳戶頁的餘額為準，跟銀行 App 不一樣就用「校正餘額」直接填實際金額）。</div>`;
     foot=`<button onclick="this.closest('.modal').remove();go('accounts')">到帳戶 →</button><button onclick="this.closest('.modal').remove();go('cal')">月結表 →</button>`; }
+  else if(k==='act'){ const pm=prevYM(ym), pv=monthTotals(pm), t=monthTotals(ym), a=pv.b+t.i-t.o; title='💵 實際結餘怎麼算';
+    body=`<div class="bs"><span>上月結餘（${ymShort(pm)}已記收入 ${money(pv.i)} − 已記支出 ${money(pv.o)}）</span><b style="color:${pv.b<0?'var(--bad)':'var(--ok)'}">${bm(pv.b)}</b></div>
+      <div class="bs"><span>＋ 本月已記收入（薪水等）</span><b style="color:var(--ok)">${money(t.i)}</b></div>
+      <div class="bs"><span>− 本月到現在已記支出</span><b style="color:var(--bad)">${money(t.o)}</b></div>
+      <div class="bs sum" style="font-size:calc(16px*var(--fs))"><span>實際結餘</span><b style="color:${a<0?'var(--bad)':'var(--ink)'}">${bm(a)}</b></div>
+      <div class="small muted" style="margin:8px 0">全部照已經記下來的帳算，不估還沒發生的。上月結餘跟首頁「上個月總結」的結餘是同一個數字；上個月如果有收入或支出沒記，這裡就會跟著不準。轉帳、存進儲蓄目標、信用卡繳款、餘額校正都不算。</div>
+      <div class="notice small">🐷 旁邊的「本月結餘（預計）」是預估這個月底大概剩多少；這張是照目前記的帳，算到今天為止。</div>`;
+    foot=`<button onclick="this.closest('.modal').remove();mg.view='mrep';mg.month='${ym}';go('manage')">看完整月報表 →</button>`; }
   else if(k==='open'){ const o=billOpen(), sum=o.reduce((a,b)=>a+b.x.amount,0); title='🧾 還沒繳';
     body=o.length?o.map(b=>`<div class="bs clickrow" onclick="this.closest('.modal').remove();BM='${b.show}';BF='open';go('bills')"><span>${esc(b.x.name)} <span class="small muted">${b.show!==ym?ymShort(b.show)+'・':''}${fmtMD(b.due)}</span> <span class="pill ${b.st}">${ST_TXT[b.st]}</span></span><b>${money(b.x.amount)}</b></div>`).join('')+`<div class="bs sum"><span>合計 ${o.length} 筆</span><b>${money(sum)}</b></div>`:'<div class="empty">目前沒有要繳的 ✦</div>';
     foot=`<button onclick="this.closest('.modal').remove();BM=today().slice(0,7);BF='open';go('bills')">到繳費狀態處理 →</button>`; }
@@ -3446,8 +3457,8 @@ function renderLook(){
   page='look'; nav();
   $('#app').innerHTML=`
    <div class="card"><h2>👀 這台裝置的顯示</h2>
-     <label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="hideBalCk" ${hideBal()?'checked':''} onchange="setHideBal(this.checked)" style="width:22px;height:22px;flex:none"> 隱藏「本月結餘（預計）」</label>
-     <div class="small muted" style="margin-top:6px">打勾後，這台裝置的首頁不會出現「本月結餘（預計）」和本月總覽的「預計結餘」。只記在這台裝置、這個瀏覽器，不會同步，其他裝置照樣看得到，記帳資料也不會變。</div></div>
+     <label style="display:flex;gap:10px;align-items:center;cursor:pointer;font-weight:700"><input type="checkbox" id="hideBalCk" ${hideBal()?'checked':''} onchange="setHideBal(this.checked)" style="width:22px;height:22px;flex:none"> 隱藏「本月結餘（預計）」和「實際結餘」</label>
+     <div class="small muted" style="margin-top:6px">打勾後，這台裝置的首頁不會出現「本月結餘（預計）」、「實際結餘」和本月總覽的「預計結餘」。只記在這台裝置、這個瀏覽器，不會同步，其他裝置照樣看得到，記帳資料也不會變。</div></div>
    <div class="card"><h2>🎀 分類圖示</h2><div class="muted small" style="margin-bottom:6px">點圖示可以換成自己喜歡的</div>
      <div class="caticons">${[...EXP,...INC].map(c=>`<div class="catic"><button onclick="pickIcon(i=>{if(i)S.catIcons['${c}']=i;else delete S.catIcons['${c}'];persist();renderLook()},true)">${iconOf(c)}</button><div class="small">${c}</div></div>`).join('')}</div></div>
    <div class="card"><h2>🎨 外觀：色調與字體</h2>
