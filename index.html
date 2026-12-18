@@ -2198,8 +2198,8 @@ function renderOT(){ page='ot'; nav(); const M=OTM, cur=today().slice(0,7), days
    </div><div class="col">
     <div class="card"><h2>📄 對薪資條</h2><label class="f">${ymShort(M)}加班 → ${ymShort(noteYM)}薪資條上的加班費</label>
      <div class="quick"><input type="number" id="otPaid" inputmode="numeric" value="${own===undefined?'':own}" placeholder="${fromNote?`備註帶入 ${noteAmt}`:'例：3000'}" style="font-size:calc(16px*var(--fs));padding:9px 12px"><button class="primary" onclick="otSavePaid()" style="font-size:calc(15px*var(--fs));padding:0 14px">存</button></div>
-     <div class="small muted" style="margin-top:6px">${fromNote?`✓ 已從 ${ymShort(noteYM)}薪資條備註帶入 ${money(noteAmt)}；要改的話直接在上面填。`:`小訣竅：在「💰 薪資」頁的薪資條${ymShort(noteYM)}那格的備註只寫數字（例：5111）或「加班費5111」，這裡就會自動帶入。`}<br>加班費是下個月才發，兩個月的薪資條都放在這裡給你對：</div>
      ${otGotHTML(M,paid===undefined?pay:paid)}
+     <div class="small muted" style="margin-top:6px">${fromNote?`✓ 已從 ${ymShort(noteYM)}薪資條備註帶入 ${money(noteAmt)}；要改的話直接在上面填。`:`小訣竅：在「💰 薪資」頁的薪資條${ymShort(noteYM)}那格的備註只寫數字（例：5111）或「加班費5111」，這裡就會自動帶入。`}<br>加班費是下個月才發，兩個月的薪資條都放在這裡給你對：</div>
      ${ps.map(x=>`<div style="margin-top:6px"><b class="small">${ymShort(x.ym)}薪資條</b> ${x.l.length?x.l.map(id=>phImg(id,'thumb',`viewImg('${esc(id)}','ps','${x.ym}')`,'width:56px;height:56px')).join(''):`<span class="small muted">還沒放（<a href="#" onclick="PS_SEL='${x.ym}';PS_Y='${x.ym.slice(0,4)}';go('payslip');return false">去放</a>）</span>`}</div>`).join('')}</div>
     <div class="card"><h2>💰 月薪、加給、節金</h2><div class="small muted">月薪紀錄（算加班費的時薪）、勞健保、節金、加給、績效都搬到「💰 薪資」頁，一起設定。時薪＝月薪 ÷ 30 ÷ 8。</div><button style="margin-top:8px" onclick="go('payslip')">到薪資頁設定</button></div>
     <div class="card"><details><summary>怎麼算的？（勞基法一般算法）</summary><ul class="small" style="padding-left:18px">
@@ -2228,12 +2228,25 @@ function otEdit(id){ const d=S.ot.days.find(x=>x.id===id); if(!d) return; const 
 function payslipOT(ym){ const n=String((S.payslips[ym]||{}).note||'').replace(/，/g,','); const m=n.match(/^\s*\$?\s*(\d[\d,]*)\s*元?\s*$/)||n.match(/加班費\s*[:：]?\s*\$?\s*(\d[\d,]*)(?!\s*(小時|h|H|hr))/); if(!m) return null; const v=Number(m[1].replace(/,/g,'')); return v>0?v:null; }
 /* 加班費寫在哪張薪資條：優先「加班那個月」的薪資條，沒有再看下個月（發薪月）的 */
 function otSlipFor(otM){ const a=payslipOT(otM); if(a!==null) return {v:a,ym:otM}; const b=payslipOT(ymAdd(otM,1)); return b!==null?{v:b,ym:ymAdd(otM,1)}:null; }
-function otSavePaid(){ const v=$('#otPaid').value.trim(), o=JSON.stringify(S.ot); if(v===''){ delete S.ot.paid[OTM]; } else { const n=Number(v); if(!(n>=0)){ alert('金額要是數字'); return; } S.ot.paid[OTM]=Math.round(n); } if(!persist()){ S.ot=JSON.parse(o); return; } renderOT(); flash('已儲存'); }
+function otSavePaid(){ const v=$('#otPaid').value.trim(), o=JSON.stringify(S.ot), oP=JSON.stringify(S.payslips), ck=$('#otGotCk'), acSel=$('#otGotAcct');
+  if(v===''){ delete S.ot.paid[OTM]; } else { const n=Number(v); if(!(n>=0)){ alert('金額要是數字'); return; } S.ot.paid[OTM]=Math.round(n); }
+  let rec=null, noted=false; const n=S.ot.paid[OTM];
+  if(v!==''&&n>0){ /* 薪資條備註寫上「加班費＋金額」：已經有就改數字，空的就填上，其他文字保留 */
+    const f=otSlipFor(OTM), ym=f?f.ym:OTM, p=S.payslips[ym]||(S.payslips[ym]={ph:[],note:''}), old=String(p.note||''), RX=/加班費\s*[:：]?\s*\$?\s*\d[\d,]*/;
+    const nn=RX.test(old)?old.replace(RX,'加班費'+n):/^\s*\$?\s*\d[\d,]*\s*元?\s*$/.test(old)||!old.trim()?'加班費'+n:old.length<=68?old+'・加班費'+n:old;
+    if(nn!==old){ p.note=nn; noted=true; }
+    const dt=otGotDate(OTM); if(ck&&ck.checked&&dt&&!otGotRecs(OTM).length){ rec={id:newId(),type:'income',item:`加班費（${ymShort(OTM)}）`,category:'薪資',amount:n,date:dt,who:'',icon:'',acct:okAcct(acSel?acSel.value:'cash'),createdAt:new Date().toISOString()}; R.push(rec); } }
+  if(!persist()){ S.ot=JSON.parse(o); S.payslips=JSON.parse(oP); if(rec) R.pop(); return; }
+  renderOT(); flash(rec?`已記好 ✦ 加班費 +${money(rec.amount)}，首頁和錢包都加上去了`:noted?'已儲存，薪資條備註也寫好了 ✦':'已儲存'); }
 /* 加班費真的拿到了（現金或匯進帳戶）：記成一筆收入，錢包、首頁收入、月結表才會跟著變。只填「對薪資條」只是拿來對帳，不會動到錢 */
 function otGotRecs(otM){ const pm=ymAdd(otM,1); return live().filter(r=>r.date.startsWith(pm)&&!r.recur&&r.type==='income'&&/加班/.test(r.item||'')); }
-function otGotHTML(otM,amt){ const rs=otGotRecs(otM), pm=ymAdd(otM,1);
-  if(rs.length) return `<div class="notice small" style="margin-top:10px">✓ ${ymShort(otM)}加班費已經記成收到：${rs.map(r=>`${fmtMD(r.date)} ${money(r.amount)}・${esc((acctById(r.acct)||{}).name||'')}`).join('、')}。錢包和首頁收入都算進去了；要改金額或帳戶，到記帳紀錄改那一筆。</div>`;
-  return `<div style="margin-top:10px"><button class="primary" onclick="otGot('${otM}',${Math.round(+amt||0)})">💵 ${ymShort(otM)}加班費收到了，記進錢包</button><div class="small muted" style="margin-top:4px">上面填的金額只拿來對帳，不會動到錢。真的拿到錢（現金或匯進帳戶）按這裡，會記成 ${ymShort(pm)}的收入，錢包和首頁「本月薪水・收入」才會跟著變。</div></div>`; }
+function otGotDate(otM){ const pm=ymAdd(otM,1), cm=today().slice(0,7); if(cm===pm) return today(); if(cm<pm) return null; const sx=mainSalary(pm), d=dueDate(pm,sx?sx.day:10); return d; }
+function otGotHTML(otM,amt){ const rs=otGotRecs(otM), pm=ymAdd(otM,1), dt=otGotDate(otM), sx=mainSalary(pm), cash=S.accounts.find(a=>a.atype==='cash'), def=cash?cash.id:okAcct(sx&&sx.acct);
+  if(rs.length) return `<div class="notice small" style="margin-top:8px">✓ ${ymShort(otM)}加班費已經記成收到：${rs.map(r=>`${fmtMD(r.date)} ${money(r.amount)}・${esc((acctById(r.acct)||{}).name||'')}`).join('、')}。錢包和首頁收入都算進去了，再按「存」不會重複記；要改金額或帳戶，到記帳紀錄改那一筆。</div>`;
+  if(!dt) return `<div class="small muted" style="margin-top:6px">${ymShort(otM)}的加班費 ${ymShort(pm)}才發，拿到那天再來勾「今天收到了」，就會記進錢包。</div>`;
+  return `<label style="display:flex;gap:8px;align-items:center;cursor:pointer;font-weight:700;margin-top:8px"><input type="checkbox" id="otGotCk" checked style="width:20px;height:20px;flex:none"> ${dt===today()?'今天收到了':`${fmtMD(dt)} 收到了`}，按「存」時一起記進錢包</label>
+     <div class="row" style="flex-wrap:nowrap;gap:8px;margin-top:6px"><label class="f" for="otGotAcct" style="margin:0;flex:none">放進</label><select id="otGotAcct">${acctOpts(def)}</select></div>
+     <div class="small muted" style="margin-top:4px">勾著按「存」：記成 ${ymShort(pm)}的收入「加班費（${ymShort(otM)}）」，首頁收入和「我的錢」會加上去，薪資條備註也會寫好「加班費＋金額」。還沒拿到錢就先把勾拿掉，只拿來對帳。</div>`; }
 function otGot(otM,amt){ const pm=ymAdd(otM,1), sx=mainSalary(pm), due=dueDate(pm,sx?sx.day:10), cash=S.accounts.find(a=>a.atype==='cash'), def=cash?cash.id:okAcct(sx&&sx.acct), m=document.createElement('div'); m.className='modal';
   m.innerHTML=`<div class="box"><h2 style="margin:0 0 4px;font-size:calc(17px*var(--fs))">💵 ${ymShort(otM)}加班費收到了</h2><div class="small muted" style="margin-bottom:10px">記成 ${ymLabel(pm)}的收入（加班費是下個月發）</div>
     <div class="grid" style="grid-template-columns:1fr 1fr"><div><label class="f">實際收到多少</label><input type="number" id="ogAmt" inputmode="decimal" value="${amt||''}"></div><div><label class="f">哪一天</label><input type="date" id="ogDate" value="${due<=today()?due:today()}"></div></div>
@@ -2404,7 +2417,7 @@ const GUIDES={
   gStep(3,'程式自動算加班費',gC(gR(`<b>11/20（五）</b><span class="gx-s">平日</span><span class="gx-s" style="margin-left:auto">2h×4/3</span>`)+gR(`<b>11/21（六）</b><span class="gx-s">休息日</span><span class="gx-s" style="margin-left:auto">2h×4/3 + 6h×5/3</span>`)),
    `<ul><li><b>平日</b>：前 2 小時 × 4/3，第 3～4 小時 × 5/3（每天分開算）</li><li><b>休息日</b>：前 2 小時 × 4/3，第 3～8 小時 × 5/3</li><li><b>國定假日</b>：8 小時內多給 1 天薪水</li></ul><p class="small muted">時薪＝月薪 ÷ 30 ÷ 8，用這頁的「月薪紀錄」；轉正或調薪就新增一筆。</p>`),
   gStep(4,'月底對薪資條',gR(`${gK('我算的','$3,000','var(--info)')}${gK('薪資條上','$2,900','var(--ok)')}`)+gR(`${gK('差額','-$100','var(--bad)')}<span class="gx-s" style="color:var(--bad)">公司少給你 $100</span>`),
-   `<p><b>10 月加班 → 10 月薪資條</b>：在「💰 薪資」頁的薪資條10 月那張的備註寫加班費（例：5111），切到這頁的 10 月就會自動帶入（寫在 11 月那張也可以）；也可以直接在「對薪資條」填。</p><p><b>💵 加班費真的拿到了</b>：在「對薪資條」填的金額只拿來對帳，<b>不會動到錢</b>。拿到錢（現金或匯進帳戶）時，按下面的「加班費收到了，記進錢包」，選放進哪個帳戶（拿現金就選現金），或在首頁「本月薪水・收入」的加班費按「記好」。這樣「我的錢」、首頁收入和月結表才會跟著變。填了「對薪資條」的金額，首頁和月結表預計的加班費也會改用這個數字。</p><p><b>差額＝公司給的 − 我算的</b>：</p><ul><li><b>負的</b>：公司少給你，可以拿去問人資</li><li><b>0</b>：沒算錯</li><li><b>正的</b>：公司多給</li></ul>`),
+   `<p><b>10 月加班 → 10 月薪資條</b>：在「💰 薪資」頁的薪資條10 月那張的備註寫加班費（例：5111），切到這頁的 10 月就會自動帶入（寫在 11 月那張也可以）；也可以直接在「對薪資條」填。</p><p><b>💵 加班費拿到了</b>：拿到錢那天，在「對薪資條」填公司給的金額，下面「今天收到了」勾著、選放進哪個帳戶（拿現金就選現金），按「存」。會一次做好三件事：記成收入「加班費（11月）」、「我的錢」和首頁收入加上去、薪資條備註寫好「加班費13174」這樣的字。已經記過收到的不會重複記。還沒拿到錢、只想先對帳，就把勾拿掉再存。首頁「本月薪水・收入」的加班費也可以按「記好」。填了「對薪資條」的金額，首頁和月結表預計的加班費也會改用這個數字。</p><p><b>差額＝公司給的 − 我算的</b>：</p><ul><li><b>負的</b>：公司少給你，可以拿去問人資</li><li><b>0</b>：沒算錯</li><li><b>正的</b>：公司多給</li></ul>`),
   gStep(5,'請假會自動扣薪水',gC(gR(`<span>11/27 事假</span><b style="margin-left:auto">8 小時</b>`)+gR(`<span>這個月請假扣薪預估</span><b style="margin-left:auto;color:var(--bad)">-$1,663</b>`)),
    `<p>照政府規定算（時薪 × 請假時數）：</p><ul><li><b>事假、颱風假</b>：全扣</li><li><b>病假、生理假</b>：扣一半</li><li><b>公傷假、特休</b>：不扣（特休是有薪的假，只記錄）</li></ul><p>可以只請幾小時，例如打「事假2H」。這個月請的假，會從<b>下個月 10 號</b>的薪水扣；首頁薪水提醒的金額會自動扣好。</p><p>📎 病假記得交收據或醫生證明（宜休養），公傷假要附診斷證明。</p>`),
   gStep(6,'節金＋加給預估',gC(gR(`<span>畢業證書</span><b style="margin-left:auto">$8,000</b>`)+gR(`<span>節金</span><b style="margin-left:auto">$9,000</b>`)+gR(`<span>預估實拿</span><b style="margin-left:auto">$25,000</b>`),'🎁 節金＋加給預估'),
