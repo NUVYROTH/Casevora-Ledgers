@@ -1592,7 +1592,7 @@ function renderDebts(){
   const loanTotal=loans.reduce((s,d)=>s+Math.max(db[d.id],0),0), oweTotal=owe.reduce((s,d)=>s+db[d.id],0), lentTotal=lent.reduce((s,d)=>s-db[d.id],0);
   const cardTotal=cards.reduce((s,a)=>s+(b[a.id]<0?-b[a.id]:0),0);
   const pRow=(d,amt)=>`<div class="acc"><div class="ic">${amt>0?'📤':'📥'}</div><div class="mid"><div style="font-weight:700">${esc(d.name)}</div></div><div class="bal">${money(Math.abs(amt))}</div>
-    <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button>${moreDel(`delDebt('${d.id}')`)}</div></div>`;
+    <div class="ops"><button onclick="debtDetail('${d.id}')">明細</button><button onclick="editPerson('${d.id}')">修改</button>${moreDel(`delDebt('${d.id}')`)}</div></div>`;
   $('#app').innerHTML=`${pageAdd('新增貸款／分期','nlNew')}${debtHealth()}<div class="card"><div class="stats">
       <div class="stat out"><div class="n" title="${money(loanTotal+oweTotal+cardTotal)}">${bmS(loanTotal+oweTotal+cardTotal)}</div><div class="l">我總共欠</div></div>
       <div class="stat in"><div class="n" title="${money(lentTotal)}">${bmS(lentTotal)}</div><div class="l">別人欠我</div></div>
@@ -1621,7 +1621,13 @@ function renderDebts(){
     <div class="dayh"><span>📤 我欠別人</span><span>${money(oweTotal)}</span></div>${owe.length?owe.map(d=>pRow(d,db[d.id])).join(''):'<div class="muted small">沒有</div>'}
     <div class="dayh"><span>📥 別人欠我</span><span>${money(lentTotal)}</span></div>${lent.length?lent.map(d=>pRow(d,db[d.id])).join(''):'<div class="muted small">沒有</div>'}
     ${done.length?`<details style="margin-top:8px"><summary class="small">已還清（${done.length}）</summary>${done.map(d=>pRow(d,0)).join('')}</details>`:''}
-    <div class="muted small" style="margin-top:8px">不用先建立。直接在首頁打：「跟小明借錢1500」「小明借錢2000」「還小明1000」「小明還800」。跟朋友借還<b>不算收入或支出</b>，只會改帳戶餘額和這裡的金額。</div></div>
+    <details id="npNew" style="margin-top:10px"><summary>➕ 新增朋友（只記欠款，帳戶的錢不會變）</summary><div class="grid" style="margin-top:8px">
+      <div><label class="f">名字</label><input type="text" id="npName" maxlength="10" placeholder="例如：小明"></div>
+      <div><label class="f">誰欠誰</label><select id="npDir"><option value="owe">我欠對方</option><option value="lent">對方欠我</option></select></div>
+      <div><label class="f">現在欠多少</label><input type="number" id="npAmt" inputmode="decimal" placeholder="例如：50000"></div></div>
+      <div class="small muted" style="margin-top:6px">用在以前就借的、還沒記過的欠款：只記在這裡當起始金額，<b>帳戶餘額和收支都不會變</b>。之後有借、有還，再照下面的方式打。</div>
+      <button class="primary" style="margin-top:10px" onclick="addPerson()">新增</button></details>
+    <div class="muted small" style="margin-top:8px">今天才借、才還的，直接在首頁打：「跟小明借錢1500」「小明借錢2000」「還小明1000」「小明還800」。這樣會改帳戶餘額和這裡的金額，但<b>不算收入或支出</b>。以前就欠著的，用上面「➕ 新增朋友」，帳戶的錢不會動。</div></div>
    <div class="card"><h2>💳 信用卡</h2>
     ${cards.length?cards.map(a=>{const n=nextDue(a.dueDay);return `<div class="acc"><div class="ic">${a.icon||'💳'}</div><div class="mid"><div style="font-weight:700">${esc(a.name)}</div><div class="small muted">每月 ${a.dueDay} 號繳款・下次 ${fmtMD(n.date)}</div></div><div class="bal" style="color:${b[a.id]<0?'var(--bad)':'var(--ink)'}">${b[a.id]<0?'欠 '+money(-b[a.id]):'$0'}</div><div class="ops"><button class="primary" onclick="cardPay('${a.id}')">💳 繳卡費</button></div></div>`;}).join('')
       :'<div class="muted small">信用卡請到「帳戶」新增（起始餘額填負數，例如欠 8000 就填 -8000），再按「修改」填上繳款日。繳卡費打「繳中信卡8300」或按卡片旁的「繳卡費」，算轉帳、不算支出（刷卡時已經算過了）。</div>'}</div>`;
@@ -1640,6 +1646,22 @@ function readLoanForm(pre){
   return {name,init,orig,monthly:mon,dueDay:dayOk(dv),payAcct:acct,sub:g('Sub').value};
 }
 function loanNameTaken(name,selfId){ return S.debts.some(d=>d.id!==selfId&&d.name.toLowerCase()===name.toLowerCase()); }
+/* 新增朋友：只建立起始欠款（init），不記任何一筆帳，所以帳戶餘額、收支都不動 */
+function personNameBad(nm){ if(!nm) return '請填名字'; if(/\d/.test(nm)) return '名字裡不要有數字（會跟金額搞混）'; if(/借|還|跟|向/.test(nm)) return '名字裡不能有「借、還、跟、向」，小帳打字記帳時會判斷錯';
+  if(/^(錢|款|貸款?|卡費?|書|車|錢包|給)$/.test(nm)) return '這個字小帳會當成別的意思，請換一個名字'; return ''; }
+function addPerson(){ const nm=$('#npName').value.trim(), dir=$('#npDir').value, v=$('#npAmt').value.trim(), a=v===''?0:Number(v), bad=personNameBad(nm);
+  if(bad){ alert(bad); return; } if(loanNameTaken(nm,null)){ alert(`已經有「${nm}」了，要改金額請按他那一列的「修改」`); return; }
+  if(!Number.isFinite(a)||a<0){ alert('金額要是 0 以上的數字'); return; }
+  const amt=Math.round(a*100)/100, o=JSON.stringify(S.debts); S.debts.push({id:newId(),name:nm,kind:'person',created:today(),init:dir==='lent'?-amt:amt,monthly:0,dueDay:0,payAcct:''});
+  if(!persist()){ S.debts=JSON.parse(o); return; } renderDebts(); flash(`已新增「${nm}」✦ ${dir==='lent'?`${nm}欠你`:`你欠${nm}`} ${money(amt)}，帳戶沒變`); }
+function editPerson(id){ const d=debtById(id); if(!d||d.kind!=='person') return; const init=Number(d.init)||0, now=debtBal()[id]||0, moved=Math.round((now-init)*100)/100, m=document.createElement('div'); m.className='modal';
+  m.innerHTML=`<div class="box"><h2 style="margin:0 0 4px;font-size:calc(17px*var(--fs))">修改「${esc(d.name)}」的起始金額</h2>
+    <div class="small muted" style="margin-bottom:10px">起始金額是一開始就欠著的部分，改它<b>不會動到帳戶的錢</b>。${moved?`之後記過的借還合計 ${moved>0?'我多欠':'對方多欠'} ${money(Math.abs(moved))}，會照樣加上去。`:''}</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr"><div><label class="f">誰欠誰</label><select id="epDir"><option value="owe" ${init>=0?'selected':''}>我欠對方</option><option value="lent" ${init<0?'selected':''}>對方欠我</option></select></div><div><label class="f">起始金額</label><input type="number" id="epAmt" inputmode="decimal" value="${Math.abs(init)}"></div></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="epOk">儲存</button><button id="epNo">取消</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('#epNo').onclick=()=>m.remove();
+  m.querySelector('#epOk').onclick=()=>{ const a=Number($('#epAmt').value); if(!Number.isFinite(a)||a<0){ alert('金額要是 0 以上的數字'); return; } const ni=($('#epDir').value==='lent'?-1:1)*Math.round(a*100)/100, o=d.init;
+    d.init=ni; if(!persist()){ d.init=o; return; } m.remove(); renderDebts(); const nb=debtBal()[id]||0; flash(`已儲存 ✦ 現在${nb>0?`你欠${d.name} ${money(nb)}`:nb<0?`${d.name}欠你 ${money(-nb)}`:'已還清'}，帳戶沒變`); }; }
 function addLoan(){
   const f=readLoanForm('#nl'); if(!f) return; if(loanNameTaken(f.name,null)){alert('已經有同名的負債了');return;}
   const o=JSON.stringify(S); S.debts.push(Object.assign({id:newId(),kind:'loan',created:today()},f)); syncDebtRecur(); if(!persist()){S=JSON.parse(o);return;} renderDebts(); flash(`已新增「${f.name}」✦`);
@@ -2442,7 +2464,7 @@ const GUIDES={
   gStep(3,'新增、修改、看明細',gR(`${gB('明細',{n:1})}${gB('修改',{n:2})}${gB('⋯',{n:4})}`)+gR(gB('＋ 新增貸款／分期',{pr:1,hl:1,n:3})),
    `<p>「明細」${gN(1)}看每一次還款；「修改」${gN(2)}改金額、繳款日、到期日；右上角「＋ 新增貸款／分期」${gN(3)}加新的貸款或分期。<b>刪除</b>收在每一列最右邊的「⋯」${gN(4)}裡，避免按錯。</p>`),
   gStep(4,'跟朋友借還',gC(gR(`<span>📤</span><span style="flex:1">欠俊佑</span><b>$400,000</b>`),'👥 跟朋友借還')+gC(gR(`${gIn('還俊佑5000',1)}${gB('記',{pr:1})}`)),
-   `<p>不用先建立，直接在首頁打：「跟小明借錢1500」「還小明1000」「小明還800」。</p><p>跟朋友借還<b>不算收入或支出</b>，只會改帳戶餘額和這裡的金額。</p>`),
+   `<p>今天才借、才還的，直接在首頁打：「跟小明借錢1500」「還小明1000」「小明還800」。跟朋友借還<b>不算收入或支出</b>，只會改帳戶餘額和這裡的金額。</p><p><b>以前就欠著、只想把人加進來</b>：按「👥 跟朋友借還」下面的「➕ 新增朋友」，填名字、誰欠誰、現在欠多少。這只記在這裡，<b>帳戶的錢和收支都不會變</b>。金額填錯可以按那個人的「修改」改起始金額，帳戶一樣不動。</p>`),
   gStep(6,'📄 攤還表、提前還款試算',gR(gB('📄 攤還表／提前還',{pr:1,n:1}))+gC(gR(`<span style="flex:1">剩餘本金</span><b>$540,186</b>`)+gR(`<span style="flex:1">年利率</span><b>6.55%</b>`)),
    `<ul><li>先按「修改」填<b>年利率</b>。不知道的話展開「用繳款明細反推」，填銀行明細上任一期的<b>第幾期、本金、利息</b>和總期數，按「算利率」就會自動填好。</li><li>按「📄 攤還表／提前還」${gN(1)}看每一期的本金、利息、剩餘本金（灰色是已經繳過的）。</li><li>下面「提前清償模擬」填哪個月、多還多少，就知道會<b>提早幾個月還清、省多少利息</b>。</li><li class="small muted">只是試算，不會記帳；每月繳的錢還是整筆算支出。實際金額以銀行為準。</li></ul>`),
   gStep(5,'💳 信用卡：刷卡算支出，繳卡費不算',gC(gR(`${gIn('晚餐3000 中信卡',1)}<span class="gx-s">→ 支出</span>`)+gR(`${gIn('繳中信卡3000',1)}<span class="gx-s">→ 轉帳</span>`))+gR(gB('💳 繳卡費',{pr:1,hl:1,n:1})),
