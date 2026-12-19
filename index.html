@@ -1626,7 +1626,7 @@ function renderDebts(){
       <div><label class="f">誰欠誰</label><select id="npDir"><option value="owe">我欠對方</option><option value="lent">對方欠我</option></select></div>
       <div><label class="f">現在欠多少</label><input type="number" id="npAmt" inputmode="decimal" placeholder="例如：50000"></div></div>
       <div class="small muted" style="margin-top:6px">用在以前就借的、還沒記過的欠款：只記在這裡當起始金額，<b>帳戶餘額和收支都不會變</b>。之後有借、有還，再照下面的方式打。</div>
-      <button class="primary" style="margin-top:10px" onclick="addPerson()">新增</button></details>
+      <button class="primary" style="margin-top:10px" onclick="addFriend()">新增</button></details>
     <div class="muted small" style="margin-top:8px">今天才借、才還的，直接在首頁打：「跟小明借錢1500」「小明借錢2000」「還小明1000」「小明還800」。這樣會改帳戶餘額和這裡的金額，但<b>不算收入或支出</b>。以前就欠著的，用上面「➕ 新增朋友」，帳戶的錢不會動。</div></div>
    <div class="card"><h2>💳 信用卡</h2>
     ${cards.length?cards.map(a=>{const n=nextDue(a.dueDay);return `<div class="acc"><div class="ic">${a.icon||'💳'}</div><div class="mid"><div style="font-weight:700">${esc(a.name)}</div><div class="small muted">每月 ${a.dueDay} 號繳款・下次 ${fmtMD(n.date)}</div></div><div class="bal" style="color:${b[a.id]<0?'var(--bad)':'var(--ink)'}">${b[a.id]<0?'欠 '+money(-b[a.id]):'$0'}</div><div class="ops"><button class="primary" onclick="cardPay('${a.id}')">💳 繳卡費</button></div></div>`;}).join('')
@@ -1649,8 +1649,8 @@ function loanNameTaken(name,selfId){ return S.debts.some(d=>d.id!==selfId&&d.nam
 /* 新增朋友：只建立起始欠款（init），不記任何一筆帳，所以帳戶餘額、收支都不動 */
 function personNameBad(nm){ if(!nm) return '請填名字'; if(/\d/.test(nm)) return '名字裡不要有數字（會跟金額搞混）'; if(/借|還|跟|向/.test(nm)) return '名字裡不能有「借、還、跟、向」，小帳打字記帳時會判斷錯';
   if(/^(錢|款|貸款?|卡費?|書|車|錢包|給)$/.test(nm)) return '這個字小帳會當成別的意思，請換一個名字'; return ''; }
-function addPerson(){ const nm=$('#npName').value.trim(), dir=$('#npDir').value, v=$('#npAmt').value.trim(), a=v===''?0:Number(v), bad=personNameBad(nm);
-  if(bad){ alert(bad); return; } if(loanNameTaken(nm,null)){ alert(`已經有「${nm}」了，要改金額請按他那一列的「修改」`); return; }
+function addFriend(){ const nm=$('#npName').value.trim(), dir=$('#npDir').value, v=$('#npAmt').value.trim(), a=v===''?0:Number(v), bad=personNameBad(nm);
+  if(bad){ alert(bad); return; } if(loanNameTaken(nm,null)){ alert(`已經有「${nm}」了，要改金額請按那個人的「修改」`); return; }
   if(!Number.isFinite(a)||a<0){ alert('金額要是 0 以上的數字'); return; }
   const amt=Math.round(a*100)/100, o=JSON.stringify(S.debts); S.debts.push({id:newId(),name:nm,kind:'person',created:today(),init:dir==='lent'?-amt:amt,monthly:0,dueDay:0,payAcct:''});
   if(!persist()){ S.debts=JSON.parse(o); return; } renderDebts(); flash(`已新增「${nm}」✦ ${dir==='lent'?`${nm}欠你`:`你欠${nm}`} ${money(amt)}，帳戶沒變`); }
