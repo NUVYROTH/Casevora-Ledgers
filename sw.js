@@ -1,5 +1,5 @@
 /* 記帳幫手 service worker：有網路時永遠先抓最新版（不會卡舊畫面），沒網路才用存起來的版本。 */
-const V = 'casevora-pwa-v7';
+const V = 'casevora-pwa-v8';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

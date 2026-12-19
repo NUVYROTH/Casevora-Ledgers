@@ -329,6 +329,24 @@ body.glass .card .muted,body.glass .kpi .s,body.glass .kpi .t{color:#2a4552}
 .ev-income{background:#dcecff;color:#1d5fa8}.ev-goal{background:#efe7fb;color:#5b3fa8}.ev-skip{background:#f1f1f1;color:#888}
 .legend{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--muted)}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-left:4px}
+/* 行事曆／月結表上方的切換、月份、圖例、月結表設定：手機上各排成整齊的一排 */
+.ss{display:none}
+@media (max-width:600px){
+  .sl{display:none} .ss{display:inline}
+  .seg.calseg{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
+  .seg.calseg button{padding:9px 2px;font-size:calc(13.5px*var(--fs));white-space:nowrap;text-align:center;min-width:0;overflow:hidden;text-overflow:clip}
+  .row.calnav{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:6px;align-items:center}
+  .calnav h2{margin:0!important;text-align:center;white-space:nowrap;font-size:calc(18px*var(--fs))}
+  .calnav button{padding:7px 12px;white-space:nowrap}
+  .calnav .spacer{display:none}
+  .calnav .legend{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 8px;margin-top:4px}
+  .calnav .legend span{white-space:nowrap}
+  .calnav .legend i{margin:0 4px 0 0}
+  .row.ledctl{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}
+  .ledctl .spacer{display:none}
+  .ledctl>*{white-space:nowrap}
+  .ledctl>span{overflow:hidden;text-overflow:ellipsis}
+}
 .calw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
 .calw .wd{border:2px solid var(--line);border-radius:12px;padding:8px;min-height:140px;display:flex;flex-direction:column;gap:4px;min-width:0;background:rgba(var(--card-rgb),.95)}
 .calw .wd.now{border-color:var(--brand-d)}
@@ -2397,7 +2415,7 @@ const GUIDES={
   gStep(13,'💡 預算超支提醒','',`<p>記帳時，本月「生活費」或某個分類花到 <b>70%／90%／100%</b> 會跳提醒；首頁也會出現「預算提醒」小卡，列出快用完的項目。預算在首頁「改預算」設定：視窗裡每一類旁邊會直接顯示<b>本月已花多少、剩多少</b>，並用目前的花費速度粗估月底會不會超支。只填分類、沒填總額也可以，首頁會列出每一類的進度。⚠️ 預估是照到目前為止的平均推算，房租、旅遊等一次花很多的項目會讓預估偏高，僅供參考。</p>`)]},
  cal:{t:'行事曆使用說明',steps:()=>[
   gStep(1,'五種看法',gR(`<span class="seg" style="display:inline-flex"><button class="on" style="padding:3px 10px;font-size:calc(12px*var(--fs))">月檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">週檢視</button><button style="padding:3px 10px;font-size:calc(12px*var(--fs))">清單檢視</button></span>${gN(1)}`),
-   `<p>上面切換${gN(1)}：<b>月檢視</b>像月曆、<b>週檢視</b>看一週每天的事、<b>清單檢視</b>照日期一條一條列出來（<b>點一行就能改金額、取消延後</b>）、<b>📋 收支表</b>像 Excel 一張表，已繳／已收到的整列變綠（只用來看）、<b>📒 月結表</b>每個月一欄：收入、支出、餘額、存款，還有現金和銀行各有多少。</p>`),
+   `<p>上面切換${gN(1)}：<b>月檢視</b>像月曆、<b>週檢視</b>看一週每天的事、<b>清單檢視</b>照日期一條一條列出來（<b>點一行就能改金額、取消延後</b>）、<b>📋 收支表</b>像 Excel 一張表，已繳／已收到的整列變綠（只用來看）、<b>📒 月結表</b>每個月一欄：收入、支出、餘額、存款，還有現金和銀行各有多少。</p><p class="small muted">手機上這五個按鈕會排成一排，字比較短：月曆、一週、清單、收支表、月結表；月份那排的「← → 今天」就是上個月、下個月、回到今天。</p>`),
   gStep(2,'顏色代表什麼',gR(`<span class="pill ev-wait">待繳</span><span class="pill ev-today">今天／延後</span><span class="pill ev-done">已繳</span>`)+gR(`<span class="pill ev-late">逾期</span><span class="pill ev-income">收入</span><span class="pill ev-goal">目標</span>`),
    `<ul><li><b>灰</b>：還沒到期　<b>黃</b>：今天到期或延後</li><li><b>綠</b>：已繳／已入帳　<b>紅</b>：逾期</li><li><b>藍</b>：薪水、節金等收入　<b>紫</b>：存錢目標的截止日</li></ul>`),
   gStep(3,'點一下就能處理',gC(gR(`<b style="flex:1">零卡</b><span class="pill ev-late">逾期</span>`)+gR(`${gB('到繳費狀態處理（完成／延後）',{pr:1,hl:1,n:1})}`)),
@@ -2751,9 +2769,9 @@ function renderCal(){ page='cal'; nav(); const M=CALM, ev=monthEvents(M), P=mont
      ${kpi('要繳的錢',bmS(P.out),`${ev.filter(e=>e.type==='bill'&&OPEN_ST.includes(e.st)).length} 筆還沒繳`,'🧾','var(--bad)','var(--bad-soft)',money(P.out),'',"BM=CALM;BF='open';go('bills')")}
      ${kpi('生活費預算',bmS(P.liv),P.liv?'吃飯、交通等日常花費':'到首頁設定','🍙','#e0a100','#fff3d6',money(P.liv))}
      ${kpi('預計可以存',bmS(P.save),P.save<0?'<b style="color:var(--bad)">這個月會不夠用</b>':'收入 − 要繳 − 生活費','🐷',P.save<0?'var(--bad)':'var(--brand)',P.save<0?'var(--bad-soft)':'var(--brand-soft)',bm(P.save))}</div>
-   <div class="card"><div class="row" style="margin-bottom:10px"><div class="seg">${[['month','月檢視'],['week','週檢視'],['list','清單檢視'],['sheet','📋 收支表'],['ledger','📒 月結表']].map(([k,n])=>`<button class="${CALV===k?'on':''}" onclick="CALV='${k}';renderCal()">${n}</button>`).join('')}</div></div>
-     <div class="row" style="margin-bottom:10px"><button onclick="CALM=ymAdd(CALM,-1);CALD=CALM+'-01';renderCal()">← 上個月</button><h2 style="margin:0 6px">${ymLabel(M)}</h2><button onclick="CALM=ymAdd(CALM,1);CALD=CALM+'-01';renderCal()">下個月 →</button><button onclick="CALM=today().slice(0,7);CALD=today();renderCal()">回到今天</button><span class="spacer"></span>
-       <span class="small legend"><i class="ev-wait"></i>待繳 <i class="ev-today"></i>今天／延後 <i class="ev-done"></i>已繳 <i class="ev-late"></i>逾期 <i class="ev-income"></i>收入 <i class="ev-goal"></i>目標</span></div>
+   <div class="card"><div class="row" style="margin-bottom:10px"><div class="seg calseg">${[['month','月檢視','月曆'],['week','週檢視','一週'],['list','清單檢視','清單'],['sheet','📋 收支表','收支表'],['ledger','📒 月結表','月結表']].map(([k,n,sn])=>`<button class="${CALV===k?'on':''}" onclick="CALV='${k}';renderCal()"><span class="sl">${n}</span><span class="ss">${sn}</span></button>`).join('')}</div></div>
+     <div class="row calnav" style="margin-bottom:10px"><button onclick="CALM=ymAdd(CALM,-1);CALD=CALM+'-01';renderCal()" aria-label="上個月">←<span class="sl"> 上個月</span></button><h2 style="margin:0 6px">${ymLabel(M)}</h2><button onclick="CALM=ymAdd(CALM,1);CALD=CALM+'-01';renderCal()" aria-label="下個月"><span class="sl">下個月 </span>→</button><button onclick="CALM=today().slice(0,7);CALD=today();renderCal()"><span class="sl">回到</span>今天</button><span class="spacer"></span>
+       <span class="small legend"><span><i class="ev-wait"></i>待繳</span> <span><i class="ev-today"></i>今天／延後</span> <span><i class="ev-done"></i>已繳</span> <span><i class="ev-late"></i>逾期</span> <span><i class="ev-income"></i>收入</span> <span><i class="ev-goal"></i>目標</span></span></div>
      ${grid}</div>`; }
 function tileBreak(M,sec){ const L=ledgerMonth(M), keys=Object.keys(L.rows).filter(k=>k.startsWith(sec+'|')&&k!=='out|生活費'), isIn=sec==='in';
   const m=document.createElement('div'); m.className='modal'; let tot=0, got=0;
@@ -2952,7 +2970,7 @@ function ledgerTable(start,n){ const cur=today().slice(0,7), months=[...Array(n)
   const sec=(t,key)=>`<tr class="lsec"><td class="lh">${t}</td>${months.map(()=>'<td></td>').join('')}${tot(secSum(key))}</tr>`+order[key].map(nm=>{ let rid=''; for(const d of data){ const mt=d.meta[key+'|'+nm]; const m1=mt&&mt.find(x=>x.t==='rec'); if(m1){ rid=m1.k.split('|')[0]; break; } } return `<tr><td class="lh" ${rid?`onclick="editRecur('${esc(rid)}')" style="cursor:pointer" title="點一下修改名稱、類型（可改成負債）"`:''}>${esc(nm)}${rid?' <span style="font-size:.8em;opacity:.55">✏️</span>':''}</td>${data.map((d,i)=>cell(d.rows[key+'|'+nm],d.st[key+'|'+nm],months[i],key+'|'+nm,d.meta[key+'|'+nm])).join('')}${tot(data.reduce((a,d)=>a+(d.rows[key+'|'+nm]||0),0))}</tr>`; }).join('');
   const sum=(t,f,cls,last)=>`<tr class="${cls}"><td class="lh">${t}</td>${months.map((M,i)=>f(M,i)).join('')}${last||'<td class="ltot lz">—</td>'}</tr>`;
   const g=(k)=>(M,i)=>save[i].g?`<td class="sub">${money(Math.round(save[i].g[k]))}</td>`:'<td class="sub lz">—</td>';
-  return `<div class="row" style="margin-bottom:8px"><span class="small muted">從 ${ymLabel(start)} 起</span><span class="spacer"></span><button onclick="ledExport()" style="padding:5px 12px">⬇️ 匯出 Excel</button><label class="small">顯示 <select style="width:auto;padding:4px 8px" onchange="LEDN=+this.value;renderCal()">${[3,6,12].map(x=>`<option ${x===n?'selected':''} value="${x}">${x} 個月</option>`).join('')}</select></label></div>
+  return `<div class="row ledctl" style="margin-bottom:8px"><span class="small muted">從 ${ymLabel(start)} 起</span><span class="spacer"></span><button onclick="ledExport()" style="padding:5px 12px">⬇️ <span class="sl">匯出 </span>Excel</button><label class="small"><span class="sl">顯示 </span><select style="width:auto;padding:4px 8px" onchange="LEDN=+this.value;renderCal()" aria-label="顯示幾個月">${[3,6,12].map(x=>`<option ${x===n?'selected':''} value="${x}">${x} 個月</option>`).join('')}</select></label></div>
     <div class="lwrap"><table class="ledger">${head}${sec('💰 收入','in')}${sec('💸 支出','out')}
       ${sum('餘額',(M,i)=>`<td class="${data[i].net<0?'neg':'pos'} big">${bm(Math.round(data[i].net))}</td>`,'lnet',(()=>{ const t=data.reduce((a,d)=>a+d.net,0); return `<td class="ltot big ${t<0?'neg':'pos'}">${bm(Math.round(t))}</td>`; })())}
       ${sum('存款',(M,i)=>`<td class="${save[i].v<0?'neg':''} big ${save[i].act?'dn':'pl'}" title="${save[i].act?'月底實際':save[i].now?'現在實際＋本月還沒發生的':'預估'}">${bm(Math.round(save[i].v))}</td>`,'lsave',`<td class="ltot big" title="最後一個月的存款">${bm(Math.round(save[save.length-1].v))}<br><small>期末</small></td>`)}
