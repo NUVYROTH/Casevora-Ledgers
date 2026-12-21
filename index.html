@@ -1130,7 +1130,7 @@ function overviewCard(open){ const cur=today().slice(0,7), b=balances(), db=debt
     const chip=bill?(bill.st==='done'?`<button onclick="billUndo('${esc(bill.k)}')">✓ 本月已繳</button>`:bill.st==='moved'?'<span class="pill moved">已延後</span>':`<button class="dark" onclick="billDone('${esc(bill.k)}')">本月 ${money(bill.x.amount)} 完成</button>`):(d.monthly?'<span class="small muted">每月還款沒有設繳款日</span>':'');
     return `<div class="ovr"><div class="cn"><b>${esc(d.name)}</b><div class="sb">還欠 ${money(rem)}${d.orig>0?`・已還 ${pct}%`:''}</div>${d.orig>0?`<div class="ovbar"><i style="width:${pct}%"></i></div>`:''}</div>${chip}</div>`; }).join('')+'</div></div>':'';
   const gH=goals.length?`<div class="${hfCls('goal',true)}" data-k="goal"><div class="ovh"><span class="ft" onclick="foldT(this)">🎯 儲蓄目標</span><a href="#" onclick="go('savings');return false">儲蓄 →</a></div><div class="hfb">`+goals.map(g=>{ const sv=goalSaved(g,b), pct=g.target>0?Math.max(0,Math.min(100,Math.round(sv/g.target*100))):0;
-    return `<div class="ovr"><div class="cn"><b>${esc(g.name)}</b><div class="sb">${money(sv)} / ${money(g.target)}（${pct}%）${g.deadline?'・'+fmtMD(g.deadline)+'截止':''}</div><div class="ovbar"><i style="width:${pct}%"></i></div></div></div>`; }).join('')+'</div></div>':'';
+    return `<div class="ovr"><div class="cn"><b>${esc(g.name)}</b><div class="sb">${money(sv)} / ${money(g.target)}（${pct}%）${g.deadline?'・'+fmtMD(g.deadline)+'截止':''}</div><div class="ovbar"><i style="width:${pct}%"></i></div></div>${g.mode!=='acct'?`<button class="dark" onclick="goalSave('${g.id}')">存一筆</button>`:''}</div>`; }).join('')+'</div></div>':'';
   const handled=billRows(cur).filter(x=>x.st==='done'||x.st==='moved');
   const bills=(open.length?billHead()+open.slice(0,8).map(x=>billRowHTML(x,true)).join('')+(open.length>8?`<div class="muted small" style="margin-top:6px">還有 ${open.length-8} 筆，請到「繳費狀態」查看。</div>`:''):'<div class="empty">目前沒有要繳的 ✦</div>')
     +(handled.length?`<details class="fold" ${hfOpen('handled',false)?'open':''} ontoggle="try{localStorage.setItem('casevoraXiaozhang_hf_handled',this.open?'1':'0')}catch(e){}" style="margin-top:8px"><summary><b>✅ 本月已處理（${handled.length}）</b><span class="small muted">　已繳、已延後；按錯可以改回</span></summary><div style="margin-top:6px">${billHead()}${handled.map(x=>billRowHTML(x,true)).join('')}</div></details>`:'');
@@ -1735,13 +1735,13 @@ function goalRow(g,b){
     <div class="small muted">${g.mode==='acct'?(lost?'⚠️ 綁定的帳戶已刪除，請按「修改」重新選':`綁定帳戶：${esc(acctName(g.acct))}`):'自己標記'}${g.done?`・${fmtFull(g.doneAt||today())} 完成`:(left>0?`・還差 ${money(left)}`:'・🎉 已達成！')}${plan}</div></div>
     <div class="bal">${money(saved)} <span class="small muted">/ ${money(tg)}</span></div>
     <div style="width:100%"><div class="bar" style="grid-template-columns:1fr 52px;cursor:default;margin:2px 0"><div class="b"><i style="width:${pct}%;background:${pct>=100?'var(--ok)':'var(--brand)'}"></i></div><div class="v small">${pct}%</div></div></div>
-    <div class="ops">${g.mode==='manual'?`<button onclick="goalDetail('${g.id}')">明細</button>`:''}${g.done?`<button onclick="goalDone('${g.id}',false)">移回進行中</button>`:`<button onclick="editGoal('${g.id}')">修改</button><button onclick="goalDone('${g.id}',true)">完成</button>`}${moreDel(`delGoal('${g.id}')`)}</div></div>`;
+    <div class="ops">${g.mode==='manual'&&!g.done?`<button class="primary" onclick="goalSave('${g.id}')">💰 存一筆</button>`:''}${g.mode==='manual'?`<button onclick="goalDetail('${g.id}')">明細</button>`:''}${g.done?`<button onclick="goalDone('${g.id}',false)">移回進行中</button>`:`<button onclick="editGoal('${g.id}')">修改</button><button onclick="goalDone('${g.id}',true)">完成</button>`}${moreDel(`delGoal('${g.id}')`)}</div></div>`;
 }
 function goalFormHTML(pre,g){ g=g||{};
   return `<div class="grid"><div><label class="f">名稱</label><input type="text" id="${pre}Name" maxlength="20" value="${esc(g.name||'')}" placeholder="例如：旅遊基金"></div>
     <div><label class="f">目標金額</label><input type="number" id="${pre}Tg" inputmode="decimal" value="${g.target||''}" placeholder="例如：50000"></div>
     <div><label class="f">進度怎麼算</label><select id="${pre}Mode" onchange="$('#${pre}AcctW').style.display=this.value==='acct'?'':'none'">
-      <option value="manual" ${g.mode!=='acct'?'selected':''}>自己標記（打「${esc(g.name||'旅遊基金')}存5000」）</option><option value="acct" ${g.mode==='acct'?'selected':''}>綁定帳戶（進度 = 帳戶餘額）</option></select></div>
+      <option value="manual" ${g.mode!=='acct'?'selected':''}>自己標記（按「存一筆」記進度）</option><option value="acct" ${g.mode==='acct'?'selected':''}>綁定帳戶（進度 = 帳戶餘額）</option></select></div>
     <div id="${pre}AcctW" style="${g.mode==='acct'?'':'display:none'}"><label class="f">綁定哪個帳戶</label><select id="${pre}Acct">${acctOpts(g.acct&&acctById(g.acct)?g.acct:'')}</select></div>
     <div><label class="f">希望哪天存到（選填）</label><input type="date" id="${pre}Dl" value="${esc(g.deadline||'')}"></div></div>`;
 }
@@ -1855,7 +1855,7 @@ function renderSavings(){
   $('#app').innerHTML=`<div class="pagebar" style="gap:8px;flex-wrap:wrap"><button onclick="jumpNew('fxNew')">＋ 新增外幣</button><button onclick="jumpNew('invNew')">＋ 新增投資</button><button class="primary" onclick="jumpNew('ngNew')">＋ 新增目標</button></div><div class="card total"><div class="muted small" style="font-weight:700">進行中的目標，總共已存</div><div class="n">${money(total)}</div></div>
    <div class="card"><h2>🎯 儲蓄目標</h2>${act.length?act.map(g=>goalRow(g,b)).join(''):'<div class="muted small">還沒有目標。在下面新增一個吧 ✦</div>'}
     <details id="ngNew" style="margin-top:10px"><summary>➕ 新增目標</summary><div style="margin-top:8px">${goalFormHTML('ng')}</div><button class="primary" style="margin-top:10px" onclick="addGoal()">新增</button></details>
-    <div class="muted small" style="margin-top:8px">「自己標記」：在首頁打「旅遊基金存5000」或「旅遊基金存到台新5000」，進度會增加，但<b>帳戶餘額不變、不算支出</b>。花錢照平常記帳就好，不會扣目標。<br>「綁定帳戶」：用轉帳存錢，例如「台新轉儲蓄專戶5000」。</div></div>
+    <div class="muted small" style="margin-top:8px">「自己標記」：按目標旁邊的「💰 存一筆」，點常用金額或自己填，按「記好」就好（首頁「本月總覽」的儲蓄目標也有「存一筆」）。也可以在首頁打「旅遊基金存5000」。進度會增加，但<b>帳戶餘額不變、不算支出</b>。花錢照平常記帳就好，不會扣目標。<br>「綁定帳戶」：用轉帳存錢，例如「台新轉儲蓄專戶5000」。</div></div>
    ${fxCard()}
    ${invCard()}
    ${dn.length?`<div class="card"><details><summary>✅ 已完成（${dn.length}）</summary>${dn.map(g=>goalRow(g,b)).join('')}</details></div>`:''}`;
@@ -1874,6 +1874,23 @@ function editGoal(id){
 function goalDone(id,v){ const g=goalById(id); if(!g) return;
   if(v&&!confirm(`確定把「${g.name}」標記為完成嗎？\n會收進「已完成」，紀錄都會保留。`)) return;
   const o=JSON.stringify(S); g.done=v; g.doneAt=v?today():''; if(!persist()){S=JSON.parse(o);return;} renderSavings(); flash(v?'🎉 恭喜完成！':'已移回進行中'); }
+/* 自己標記的目標「存一筆」：常用金額點一下就填好，也可以自己打；跟打「旅遊基金存5000」記的是同一種紀錄（帳戶餘額不變、不算支出） */
+function goalSave(id){ const g=goalById(id); if(!g||g.mode==='acct') return; const last=sortRecs(live().filter(r=>r.type==='save'&&r.goal===id))[0], m=document.createElement('div'); m.className='modal';
+  const qs=[...new Set([...(last?[Math.round(last.amount)]:[]),500,1000,3000,5000])].slice(0,5), left=Math.max((Number(g.target)||0)-goalSaved(g),0);
+  m.innerHTML=`<div class="box" style="max-width:440px"><h2 style="margin:0 0 4px;font-size:calc(17px*var(--fs))">💰「${esc(g.name)}」存一筆</h2><div class="small muted" style="margin-bottom:8px">已存 ${money(goalSaved(g))}${left>0?`・還差 ${money(left)}`:''}</div>
+    <div class="chips" id="gsQ">${qs.map(v=>`<button type="button" data-v="${v}">${last&&v===Math.round(last.amount)?'上次 ':''}${money(v)}</button>`).join('')}${left>0&&!qs.includes(Math.round(left))?`<button type="button" data-v="${Math.round(left)}">存滿 ${money(Math.round(left))}</button>`:''}</div>
+    <div class="grid" style="grid-template-columns:1fr 1fr"><div><label class="f">存多少</label><input type="number" id="gsAmt" inputmode="decimal" placeholder="點上面或自己填"></div><div><label class="f">哪一天</label><input type="date" id="gsDate" value="${today()}"></div></div>
+    <div style="margin-top:8px"><label class="f">錢放在哪（選填，只是備註，帳戶餘額不會變）</label><select id="gsAcct"><option value="">（不指定）</option>${acctOpts(last&&acctById(last.acct)?last.acct:'')}</select></div>
+    <div class="row" style="margin-top:12px"><button class="primary" id="gsOk">記好</button><button id="gsNo">取消</button></div></div>`;
+  document.body.appendChild(m); m.querySelector('#gsNo').onclick=()=>m.remove();
+  m.querySelectorAll('#gsQ button').forEach(b=>b.onclick=()=>{ $('#gsAmt').value=b.dataset.v; m.querySelectorAll('#gsQ button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('#gsAmt').oninput=()=>m.querySelectorAll('#gsQ button').forEach(x=>x.classList.toggle('on',x.dataset.v===$('#gsAmt').value));
+  m.querySelector('#gsOk').onclick=()=>{ const a=Math.round(Number($('#gsAmt').value)*100)/100, date=$('#gsDate').value, acct=$('#gsAcct').value;
+    if(!(a>0)){ alert('請點一個金額，或自己填金額'); return; } if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ alert('請選日期'); return; }
+    const rec={id:newId(),type:'save',goal:g.id,goalName:g.name,amount:a,item:`${g.name}存錢`,category:'儲蓄',date,who:'',icon:'',acct:acct&&acctById(acct)?acct:'',createdAt:new Date().toISOString()};
+    const d=dupOf(rec); if(d&&!confirm(`${date===today()?'今天':fmtMD(date)}已經記過「${g.name} ${money(a)}」了。\n\n確定要再記一筆嗎？`)) return;
+    R.push(rec); if(!persist()){ R.pop(); return; } m.remove(); if(page==='savings') renderSavings(); else rerender();
+    const sv=goalSaved(g), tg=Number(g.target)||0; flash(`已記好 ✦ ${g.name} +${money(a)}${tg>0?`・${money(sv)} / ${money(tg)}`:''}・帳戶餘額不變`); }; }
 function goalDetail(id){
   const g=goalById(id); if(!g) return; const rs=sortRecs(live().filter(r=>r.type==='save'&&r.goal===id));
   const m=document.createElement('div'); m.className='modal'; m.onclick=e=>{if(e.target===m)m.remove();};
@@ -2503,8 +2520,8 @@ const GUIDES={
    `<p>按右上角「＋ 新增目標」填名稱、目標金額、期限（可不填），按「新增」${gN(1)}。刪除收在每個目標右邊的「⋯」裡。名稱可以有數字，例如「存滿13000」。</p>`),
   gStep(2,'💱 外幣存款（美元、日圓…）',gC(gR(`<span>🇺🇸</span><b style="flex:1">玉山美金</b><b>≈ $32,500</b>`)+gR(`<span class="gx-s" style="flex:1">USD 1,000・匯率 32.5</span><span class="gx-s" style="color:var(--ok)">賺 $500</span>`)+gR(`${gB('🌐 上網更新匯率',{n:1})}${gB('＋ 新增外幣',{pr:1,n:2})}`),'💱 外幣存款'),
    `<p>有美元、日圓等外幣存款，按右上角「＋ 新增外幣」${gN(2)}，選幣別、填外幣金額；名稱、台幣成本可不填（填了會算賺賠）。</p><ul><li><b>匯率</b>：「📈 匯率」裡自己填「1 單位外幣＝多少台幣」（日圓約 0.2 這種小數），或按「🌐 上網更新匯率」${gN(1)}。</li><li><b>🔁 換算小工具</b>：輸入金額，馬上看外幣換台幣、或台幣可換多少外幣。</li><li>新增時如果選了「台幣從哪個帳戶扣」，會記一筆「換匯」讓那個帳戶少掉台幣成本（不算支出）。</li></ul><p class="small muted">⚠️ 折合台幣只是參考，用市場中價；實際以銀行牌告買賣價為準。外幣<b>不算進</b>月結表和淨資產，只在「帳戶」資產負債表下面註明。上網更新只會取一份公開匯率表，不會傳你的資料。</p>`),
-  gStep(3,'自己標記：存了就打一句',gC(gR(`${gIn('旅遊基金存5000',1)}${gB('記',{pr:1,n:1})}`)),
-   `<p>在首頁打「旅遊基金存5000」${gN(1)}，進度就會增加。</p><p>這種方式<b>帳戶餘額不變、不算支出</b>，只是幫你記「這些錢是要存的」。</p>`),
+  gStep(3,'自己標記：存了就按「存一筆」',gC(gR(`<b style="flex:1">旅遊基金</b>${gB('💰 存一筆',{pr:1,n:1})}`)+gR(`${gB('500')}${gB('1,000')}${gB('3,000')}${gB('5,000',{hl:1,n:2})}`)),
+   `<p>到「儲蓄」頁，按目標旁邊的「💰 存一筆」${gN(1)}（首頁「本月總覽」的儲蓄目標也有）。點常用金額${gN(2)}或自己填金額，日期預設今天，按「記好」，進度就會增加。</p><p>不想點也可以照舊在首頁打「旅遊基金存5000」。</p><p>這種方式<b>帳戶餘額不變、不算支出</b>，只是幫你記「這些錢是要存的」。</p>`),
   gStep(4,'綁定帳戶：有專門的存錢帳戶',gC(gR(`${gIn('台新轉儲蓄專戶5000',1)}${gB('記',{pr:1,n:1})}`)),
    `<p>目標選「綁定帳戶」時，那個帳戶的餘額就是存了多少。用轉帳存錢${gN(1)}，例如「台新轉儲蓄專戶5000」。</p>`),
   gStep(5,'看進度',gC(gR(`<b style="flex:1">旅遊基金</b><b>$12,000 / $30,000</b>`)+`<div class="prog" style="margin:0"><i style="width:40%"></i></div>`+gR(`<span class="gx-s">還要 $18,000・每月約 $2,571</span>`)),
